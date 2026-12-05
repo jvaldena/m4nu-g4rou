@@ -1,0 +1,5 @@
+# À copier dans /data/coolify/proxy/caddy/dynamic/ sur serveur.m4nu (voir deploy/README.md).
+# Caddy relaie aussi les WebSocket de /mqtt sans config particulière.
+g4rou.m4nu.fr {
+	reverse_proxy g4rou:8080
+}

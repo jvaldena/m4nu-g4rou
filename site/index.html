@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1028">
+<title>Veillée des Loups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ ACCUEIL ============ -->
+<section id="v-home" class="view">
+  <div class="home">
+    <h1>Veillée des Loups</h1>
+    <p>Le compagnon du meneur de jeu : écran d'ambiance, distribution des rôles par QR code et déroulé guidé pas à pas.</p>
+    <div class="choices">
+      <button class="choice" id="newTv"><b>Créer une partie sur cet écran</b><span>Sur le PC ou la télé. Affiche le QR code des joueurs et du meneur, puis l'ambiance.</span></button>
+      <button class="choice" id="newGm"><b>Créer depuis mon téléphone</b><span>Pas d'écran ? Le meneur crée la partie et montre le QR code aux joueurs.</span></button>
+    </div>
+    <p class="note" id="resume"></p>
+  </div>
+</section>
+
+<!-- ============ ÉCRAN (TV) ============ -->
+<section id="v-tv" class="view ph-nuit">
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03051a"/><stop offset=".6" stop-color="#18204c"/><stop offset="1" stop-color="#2e2a55"/></linearGradient>
+      <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa7e0"/><stop offset=".65" stop-color="#bfe2f4"/><stop offset="1" stop-color="#ffe0ad"/></linearGradient>
+      <linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241436"/><stop offset=".55" stop-color="#8e3a3a"/><stop offset="1" stop-color="#f2a65a"/></linearGradient>
+      <radialGradient id="moonGlow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="fogG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cfe8" stop-opacity="0"/><stop offset="1" stop-color="#c9cfe8" stop-opacity=".35"/></linearGradient>
+      <symbol id="pine" viewBox="0 0 60 140"><polygon points="30,0 52,48 40,48 58,92 42,92 60,130 0,130 18,92 2,92 20,48 8,48"/><rect x="26" y="128" width="8" height="12"/></symbol>
+    </defs>
+    <rect width="1600" height="900" fill="url(#gN)"/>
+    <rect id="skyV" width="1600" height="900" fill="url(#gV)"/>
+    <rect id="skyD" width="1600" height="900" fill="url(#gD)"/>
+    <g id="stars"></g>
+    <g id="moon"><circle r="180" fill="url(#moonGlow)"/><circle r="64" fill="#f4ecd0"/><circle cx="-18" cy="-12" r="11" fill="#ddd2ad"/><circle cx="20" cy="18" r="8" fill="#ddd2ad"/><circle cx="12" cy="-26" r="5" fill="#ddd2ad"/></g>
+    <g id="sun"><circle r="230" fill="url(#sunGlow)"/><circle r="72" fill="#fff0b3"/></g>
+    <path class="h1" d="M0 560 C200 480 360 520 520 470 C700 420 860 500 1040 460 C1220 420 1400 480 1600 450 V900 H0Z"/>
+    <g id="forest" class="tr"></g>
+    <g id="eyes"></g>
+    <path class="h2" d="M0 700 C240 640 420 690 640 650 C860 610 1080 680 1300 640 C1440 615 1520 630 1600 620 V900 H0Z"/>
+    <g id="village"></g>
+    <rect id="fog" y="560" width="1600" height="340" fill="url(#fogG)"/>
+    <path class="gr" d="M0 800 C300 780 600 810 900 790 C1200 772 1400 800 1600 785 V900 H0Z"/>
+  </svg>
+  <div class="hud top"><div><h1 id="phTitle">Veillée des Loups</h1><p id="phSub">En attente des joueurs</p></div><div id="tvTimer"></div></div>
+  <div class="hud bottom" id="chips"></div>
+
+  <div id="lobby">
+    <div class="lobbyCard">
+      <h2>Rejoignez la partie</h2>
+      <p>Scannez avec l'appareil photo du téléphone. Aucune inscription.</p>
+      <div class="qr" id="qrPlayers"></div>
+      <p class="code">Code de la partie : <b id="gameCode"></b></p>
+    </div>
+    <div class="lobbySide">
+      <h3>Joueurs arrivés <span id="lobbyCount">0</span></h3>
+      <div id="lobbyList" class="lobbyList"></div>
+      <div class="gmBox"><div class="qr small" id="qrGm"></div><p><b>Meneur</b> : scanne ce code avec ton téléphone pour piloter la partie.</p></div>
+    </div>
+  </div>
+
+  <div id="ann"><div class="card"><p id="annLabel"></p><h2 id="annNames"></h2><p id="annRoles"></p></div></div>
+  <div id="flash"></div>
+  <div id="gate"><div><h2>Écran d'ambiance</h2><p>Clique pour activer le son et passer en plein écran.</p><button class="big" id="start">Lancer l'écran</button></div></div>
+  <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
+  <div id="sounds"><h2>Mes sons</h2><p>Remplace les ambiances générées par tes propres fichiers MP3 libres de droits. Ils restent dans ce navigateur.</p><div id="slots"></div><button id="closeSounds">Fermer</button></div>
+</section>
+
+<!-- ============ MENEUR ============ -->
+<section id="v-gm" class="view">
+  <header class="gmHead"><h1>Meneur</h1><div class="st"><span id="gmSt">Connexion…</span><span class="dot" id="gmDot"></span></div></header>
+  <main id="gmMain"></main>
+  <nav class="tabs" id="gmTabs">
+    <button data-tab="partie" class="on">Partie</button><button data-tab="joueurs">Joueurs</button><button data-tab="ambiance">Ambiance</button>
+  </nav>
+</section>
+
+<!-- ============ JOUEUR ============ -->
+<section id="v-pl" class="view">
+  <div id="plMain" class="pl"></div>
+</section>
+
+<div id="toast" role="status"></div>
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="roles.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

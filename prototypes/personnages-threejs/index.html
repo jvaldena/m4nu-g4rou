@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personnages animés</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: petit théâtre de marionnettes au clair de lune, ludique et un peu inquiétant
+   IDEA: une clairière-scène où les personnages jouent leurs rôles à la demande
+   PICTURE: la scène 3D elle-même, plein cadre, quatre figurines low-poly en arc de cercle
+   COLOUR and TYPE: indigo nuit, or de lune, rouge sang en accent; Cormorant pour le titre, Figtree pour les commandes
+   LAYOUT: scène en haut (60% de l'écran), panneau de commandes dessous; côte à côte au-delà de 1000px */
+:root{color-scheme:dark;--bg:#0b1028;--ink:#f1ead6;--mut:#a9a6c4;--card:#161c3d;--line:#2a3160;--gold:#e9c46a;--blood:#c2362b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) 360px;height:100vh}}
+.stage{position:relative;min-height:62vh;background:#05081a}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.title{position:absolute;left:16px;top:12px;pointer-events:none}
+.title h1{font:700 clamp(30px,4vw,46px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0;text-shadow:0 2px 14px #000}
+.title p{margin:2px 0 0;color:var(--mut);font-size:14px;text-shadow:0 1px 8px #000}
+#msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(8,10,28,.7);padding:6px 14px;border-radius:999px;font-size:14px;color:var(--mut);white-space:nowrap}
+.panel{padding:16px;display:grid;gap:14px;align-content:start;overflow:auto}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sec h2{font:700 22px/1.1 "Cormorant Garamond",serif;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#10163a;border-radius:12px;min-height:44px;padding:8px 12px;font-weight:600}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:#2a2a4e}
+button.red{background:var(--blood);border-color:var(--blood);color:#fff}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+#err{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:24px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="title"><h1>La clairière</h1><p>Glisse pour tourner autour · touche un personnage pour le choisir</p></div>
+    <div id="msg">Chargement de la scène…</div>
+    <div id="err">La bibliothèque 3D n'a pas pu se charger. Recharge la page.</div>
+  </div>
+  <div class="panel">
+    <div class="sec"><h2>Personnage</h2><div class="grid" id="who">
+      <button data-who="all" class="on">Tous</button><button data-who="loup">Loup-garou</button><button data-who="villageoise">Villageoise</button><button data-who="voyante">Voyante</button><button data-who="sorciere">Sorcière</button>
+    </div></div>
+    <div class="sec"><h2>Animation</h2><div class="grid" id="anims">
+      <button data-a="idle" class="on">Repos</button><button data-a="walk">Marche</button><button data-a="action" id="actBtn">Action</button><button data-a="dead" class="red">Mort</button><button data-a="revive">Réveil</button>
+    </div><p class="note" id="actNote">Action : hurlement pour le loup, effroi pour la villageoise, vision pour la voyante, sortilège pour la sorcière.</p></div>
+    <div class="sec"><h2>Ambiance</h2><div class="grid">
+      <button data-sky="night" class="on">Nuit</button><button data-sky="day">Jour</button><button id="snd">Son : activé</button>
+    </div><p class="note">Prototype : personnages construits en formes simples et animés par code, sans fichier 3D externe. Ils pourront ensuite apparaître sur l'écran d'ambiance (ex. la victime qui tombe à l'annonce).</p></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+if(!window.THREE){$('#err').style.display='grid';$('#msg').style.display='none'}else{
+const T=THREE,cv=$('#cv'),stage=cv.parentElement;
+const R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();const fog=new T.Fog(0x0b1028,9,26);scene.fog=fog;scene.background=new T.Color(0x0b1028);
+const cam=new T.PerspectiveCamera(40,1,.1,100);
+const hemi=new T.HemisphereLight(0x6a78c8,0x10142a,.55);scene.add(hemi);
+const key=new T.DirectionalLight(0x9fb4ff,.9);key.position.set(-6,10,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8});scene.add(key);
+const fire=new T.PointLight(0xff9a40,1.2,9);fire.position.set(0,.6,2.2);scene.add(fire);
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85},o));
+function add(geo,m,parent,x=0,y=0,z=0){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function grp(parent,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
+
+/* ---------- décor ---------- */
+const ground=add(new T.CircleGeometry(20,40),M(0x1d3326),scene);ground.rotation.x=-Math.PI/2;ground.castShadow=false;
+const clear=add(new T.CircleGeometry(4.6,30),M(0x3a3a2c),scene);clear.rotation.x=-Math.PI/2;clear.position.y=.01;clear.castShadow=false;
+const trunkM=M(0x3b2a1e),pineM=M(0x17301f);
+for(let i=0;i<34;i++){const a=i/34*Math.PI*2+Math.sin(i*7)*.1,r=10.5+((i*37)%5);const g=grp(scene,Math.cos(a)*r,0,Math.sin(a)*r);const s=1+((i*13)%7)/6;
+  add(new T.CylinderGeometry(.12*s,.15*s,.6*s,6),trunkM,g,0,.3*s,0);for(let k=0;k<3;k++)add(new T.ConeGeometry((1-k*.25)*s,1.3*s,7),pineM,g,0,(.9+k*.75)*s,0)}
+// feu de camp
+const fireG=grp(scene,0,0,2.2);for(let i=0;i<6;i++){const s=add(new T.DodecahedronGeometry(.16),M(0x55555f),fireG,Math.cos(i)*.38,.08,Math.sin(i)*.38)}
+const flame=add(new T.ConeGeometry(.22,.6,7),new T.MeshBasicMaterial({color:0xffa640,transparent:true,opacity:.9}),fireG,0,.35,0);flame.castShadow=false;
+// lune, soleil, étoiles
+const moon=add(new T.SphereGeometry(1.2,20,16),new T.MeshBasicMaterial({color:0xf4ecd0,fog:false}),scene,-9,11,-18);
+const sun=add(new T.SphereGeometry(1.5,20,16),new T.MeshBasicMaterial({color:0xfff0b3,fog:false}),scene,9,13,-18);sun.visible=false;
+const sg=new T.BufferGeometry(),sp=[];for(let i=0;i<500;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+.1,r=40;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
+sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.18,fog:false}));scene.add(stars);
+
+/* ---------- particules ---------- */
+const parts=[];const pGeo=new T.SphereGeometry(.05,6,4);
+function emit(pos,n,color,spd=1,life=1.2,up=1){for(let i=0;i<n;i++){const m=new T.Mesh(pGeo,new T.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.copy(pos);scene.add(m);
+  parts.push({m,v:new T.Vector3((Math.random()-.5)*spd,Math.random()*spd*up+.3,(Math.random()-.5)*spd),life,max:life})}}
+function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.m.position.addScaledVector(p.v,dt);p.v.y-=.4*dt;p.m.material.opacity=Math.max(0,p.life/p.max);if(p.life<=0){scene.remove(p.m);p.m.material.dispose();parts.splice(i,1)}}}
+
+/* ---------- personnages ---------- */
+const eyeM=new T.MeshStandardMaterial({color:0x111111}),skin=M(0xe8c2a0);
+function human(o){const root=new T.Group(),P={root};
+  P.legL=grp(root,.14,.5,0);P.legR=grp(root,-.14,.5,0);[P.legL,P.legR].forEach(l=>add(new T.CylinderGeometry(.08,.07,.5,6),M(0x2b2230),l,0,-.25,0));
+  P.body=grp(root,0,.5,0);add(new T.CylinderGeometry(.26,o.robe?.46:.32,.85,8),M(o.c1),P.body,0,.42,0);add(new T.CylinderGeometry(.27,.27,.08,8),M(o.c2),P.body,0,.62,0);
+  P.head=grp(P.body,0,.92,0);add(new T.IcosahedronGeometry(.26,1),skin,P.head,0,.22,0);
+  [.09,-.09].forEach(x=>add(new T.SphereGeometry(.035,6,4),eyeM,P.head,x,.25,.23));
+  P.armL=grp(P.body,.33,.78,0);P.armR=grp(P.body,-.33,.78,0);[P.armL,P.armR].forEach(a=>{add(new T.CylinderGeometry(.07,.06,.5,6),M(o.c1),a,0,-.25,0);add(new T.SphereGeometry(.07,6,5),skin,a,0,-.53,0)});
+  o.deco(P,root);return {root,P,kind:o.kind};}
+function wolf(){const root=new T.Group(),P={root};const fur=M(0x5b5f6e),dark=M(0x3a3d4b);
+  P.body=grp(root,0,.85,0);add(new T.BoxGeometry(.62,.55,1.3),fur,P.body);add(new T.DodecahedronGeometry(.42),dark,P.body,0,.1,.45);
+  const leg=(x,z)=>{const g=grp(root,x,.7,z);add(new T.BoxGeometry(.16,.7,.18),dark,g,0,-.35,0);return g};
+  P.legFL=leg(.2,.5);P.legFR=leg(-.2,.5);P.legBL=leg(.2,-.5);P.legBR=leg(-.2,-.5);
+  P.head=grp(P.body,0,.38,.72);add(new T.BoxGeometry(.48,.42,.46),fur,P.head);add(new T.BoxGeometry(.26,.18,.4),fur,P.head,0,-.06,.4);add(new T.BoxGeometry(.1,.08,.06),eyeM,P.head,0,0,.62);
+  P.jaw=grp(P.head,0,-.16,.2);add(new T.BoxGeometry(.22,.07,.38),dark,P.jaw,0,0,.18);
+  [.14,-.14].forEach(x=>{const e=add(new T.ConeGeometry(.09,.26,4),dark,P.head,x,.3,-.06)});
+  P.eyes=[.12,-.12].map(x=>add(new T.SphereGeometry(.045,6,4),new T.MeshBasicMaterial({color:0xffd23f}),P.head,x,.08,.235));
+  P.tail=grp(P.body,0,.15,-.65);const t=add(new T.ConeGeometry(.12,.8,6),dark,P.tail,0,0,-.38);t.rotation.x=-Math.PI/2-.4;
+  return {root,P,kind:'loup'};}
+const C={
+  loup:wolf(),
+  villageoise:human({kind:'villageoise',c1:0x8a5a3c,c2:0x5b3a25,robe:true,deco(P){const h=P.head;add(new T.CylinderGeometry(.42,.42,.04,12),M(0xd8b45a),h,0,.42,0);add(new T.CylinderGeometry(.2,.24,.2,10),M(0xd8b45a),h,0,.5,0);add(new T.BoxGeometry(.26,.32,.03),M(0xefe6d2),P.body,0,.36,.38)}}),
+  voyante:human({kind:'voyante',c1:0x4b2d7a,c2:0xe9c46a,robe:true,deco(P){add(new T.ConeGeometry(.34,.6,8,1,true),M(0x3a2160,{side:T.DoubleSide}),P.head,0,.38,-.04);P.ball=grp(P.body,0,.62,.48);add(new T.SphereGeometry(.15,16,12),new T.MeshStandardMaterial({color:0x9fe8ff,emissive:0x3fb8ff,emissiveIntensity:.4,transparent:true,opacity:.85}),P.ball);P.ballLight=new T.PointLight(0x5fc8ff,0,3);P.ball.add(P.ballLight)}}),
+  sorciere:human({kind:'sorciere',c1:0x1f3a2a,c2:0x7a1f2b,robe:true,deco(P){const h=P.head;add(new T.CylinderGeometry(.42,.42,.03,12),M(0x15151d),h,0,.4,0);const cone=add(new T.ConeGeometry(.22,.7,8),M(0x15151d),h,.04,.72,-.03);cone.rotation.z=-.2;
+    P.staff=grp(P.armR,0,-.5,0);add(new T.CylinderGeometry(.03,.03,1.3,5),M(0x4a3020),P.staff,0,.15,.05);P.tip=add(new T.OctahedronGeometry(.08),new T.MeshBasicMaterial({color:0x7dff8a}),P.staff,0,.82,.05)}})
+};
+const order=['loup','villageoise','voyante','sorciere'],ACT={loup:'Hurlement',villageoise:'Effroi',voyante:'Vision',sorciere:'Sortilège'};
+order.forEach((k,i)=>{const c=C[k];const a=(i-1.5)*.42;c.home=new T.Vector3(Math.sin(a)*3.2,0,-Math.cos(a)*3.2+3.2-1.2);c.root.position.copy(c.home);c.root.rotation.y=-a*.7;c.baseRy=c.root.rotation.y;scene.add(c.root);
+  c.root.traverse(o=>{o.userData.char=k});
+  // mémoriser la pose de repos
+  c.rest={};for(const n in c.P){const p=c.P[n];if(p.isObject3D)c.rest[n]={r:p.rotation.clone(),p:p.position.clone()}}
+  c.anim='idle';c.t0=0;c.phase=i*1.7;
+  // fantôme
+  const gh=grp(scene);const gm=new T.MeshBasicMaterial({color:0xdfe8ff,transparent:true,opacity:0,depthWrite:false});add(new T.SphereGeometry(.28,12,10),gm,gh,0,.3,0).castShadow=false;add(new T.ConeGeometry(.3,.7,10,1,true),gm,gh,0,-.15,0).rotation.x=Math.PI;c.ghost=gh;c.gm=gm;
+  // anneau de sélection
+  const ring=add(new T.RingGeometry(.62,.72,32),new T.MeshBasicMaterial({color:0xe9c46a,transparent:true,opacity:.0}),scene);ring.rotation.x=-Math.PI/2;ring.position.set(c.home.x,.02,c.home.z);ring.castShadow=false;c.ring=ring;});
+
+/* ---------- poses ---------- */
+const S=Math.sin;
+function pose(c,t,lt){const k=c.kind,a=c.anim,o={};const set=(n,v)=>o[n]=Object.assign(o[n]||{},v);
+  const q=k==='loup';
+  if(a==='idle'||a==='revive'){const b=S(t*2+c.phase);set('body',q?{sy:1+b*.02}:{rx:b*.02,py:b*.01});set('head',{ry:S(t*.6+c.phase)*.35,rx:q?S(t*.9)*.06:0});if(q)set('tail',{ry:S(t*3)*.4});else{set('armL',{rz:.08+b*.03});set('armR',{rz:-.08-b*.03})}
+    if(a==='revive'&&lt<1){const j=S(lt*Math.PI);set('root',{py:j*.5})}}
+  if(a==='walk'){const w=t*7;if(q){set('legFL',{rx:S(w)*.6});set('legBR',{rx:S(w)*.6});set('legFR',{rx:-S(w)*.6});set('legBL',{rx:-S(w)*.6});set('body',{py:Math.abs(S(w))*.05});set('tail',{ry:S(w)*.3})}
+    else{set('legL',{rx:S(w)*.7});set('legR',{rx:-S(w)*.7});set('armL',{rx:-S(w)*.6,rz:.1});set('armR',{rx:S(w)*.6,rz:-.1});set('root',{py:Math.abs(S(w))*.05})}
+    set('root',{ry:S(t*.8+c.phase)*.6})}
+  if(a==='action'){
+    if(k==='loup'){const up=Math.min(1,lt/.6);set('root',{rx:-.45*up,py:-.05*up});set('legBL',{rx:.9*up});set('legBR',{rx:.9*up});set('head',{rx:-1*up+S(t*5)*.03*up});set('jaw',{rx:.55*up*(lt>.6&&lt<3.4?1:.2)});set('tail',{rx:.5*up})}
+    if(k==='villageoise'){const sh=S(t*40)*.04;set('armL',{rx:-2.6,rz:.3+sh});set('armR',{rx:-2.6,rz:-.3-sh});set('body',{rx:-.18});set('head',{rx:-.25,rz:sh});set('root',{py:lt<.4?S(lt/.4*Math.PI)*.35:0,rz:sh*.5})}
+    if(k==='voyante'){set('armL',{rx:-1.15,rz:.25+S(t*3)*.05});set('armR',{rx:-1.15,rz:-.25-S(t*3)*.05});set('head',{rx:.25});set('ball',{py:Math.min(1,lt)*.25+S(t*2)*.04,ry:t*2});set('body',{rx:.05})}
+    if(k==='sorciere'){const up=Math.min(1,lt/.5);set('armR',{rx:-2.7*up,rz:-.15});set('armL',{rz:.6*up,rx:-.3});set('body',{rx:-.08*up});set('head',{rx:-.3*up});set('root',{ry:S(t*6)*.04})}}
+  if(a==='dead'){const f=Math.min(1,lt/.9),e=f*f;if(q){set('root',{rz:Math.PI/2*e,py:-.12*e});set('head',{rx:.2*e});set('jaw',{rx:.2*e});set('tail',{ry:0})}
+    else{set('root',{rx:-Math.PI/2*e,py:.1*e});set('armL',{rz:1.2*e});set('armR',{rz:-1.2*e});set('head',{ry:.4*e})}}
+  return o;}
+const tmp={};
+function apply(c,o,dt){const s=1-Math.exp(-dt*(c.anim==='dead'?14:9));
+  for(const n in c.rest){const p=c.P[n],r=c.rest[n],v=o[n]||{};
+    p.rotation.x+=(r.r.x+(v.rx||0)-p.rotation.x)*s;p.rotation.y+=((n==='root'?c.baseRy:r.r.y)+(v.ry||0)-p.rotation.y)*s;p.rotation.z+=(r.r.z+(v.rz||0)-p.rotation.z)*s;
+    p.position.y+=(r.p.y+(v.py||0)-p.position.y)*s;
+    const sy=v.sy||1;p.scale.y+=(sy-p.scale.y)*s;}}
+
+/* ---------- son (synthèse) ---------- */
+let AC=null,sound=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}AC?.resume?.();return AC}
+function howl(){const C2=ac();if(!C2||!sound)return;const t=C2.currentTime+.05,b=380,o=C2.createOscillator(),o2=C2.createOscillator(),g=C2.createGain(),lp=C2.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
+  [o,o2].forEach((x,i)=>{const m=i?2:1;x.frequency.setValueAtTime(b*.72*m,t);x.frequency.linearRampToValueAtTime(b*m,t+.6);x.frequency.linearRampToValueAtTime(b*1.04*m,t+2.2);x.frequency.linearRampToValueAtTime(b*.68*m,t+3.3);x.connect(lp);x.start(t);x.stop(t+3.6)});
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.5);g.gain.setValueAtTime(.16,t+2.4);g.gain.exponentialRampToValueAtTime(.0001,t+3.5);lp.connect(g);g.connect(C2.destination)}
+function tone(f,dur,vol,type='sine',slide=1){const C2=ac();if(!C2||!sound)return;const t=C2.currentTime,o=C2.createOscillator(),g=C2.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(C2.destination);o.start(t);o.stop(t+dur)}
+function sfx(k,a){if(a==='dead'){[1,2.76,5.4].forEach((m,i)=>tone(98*m,4,[.25,.12,.05][i]));return}
+  if(a==='revive'){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.8,.08,'triangle'),i*110));return}
+  if(a!=='action')return;if(k==='loup')howl();if(k==='villageoise')tone(900,.5,.06,'square',.5);if(k==='voyante')[880,1320,1760].forEach((f,i)=>setTimeout(()=>tone(f,1.6,.05),i*200));if(k==='sorciere')tone(300,1,.08,'sawtooth',4)}
+
+/* ---------- état, commandes ---------- */
+let who='all',clock=0,night=true,skyT=1;
+function play(a){const list=who==='all'?order:[who];list.forEach((k,i)=>{const c=C[k];if(a==='revive'&&c.anim!=='dead')return;setTimeout(()=>{c.anim=a;c.t0=clock;if(a==='dead')c.ghostT=clock+1;if(a==='revive')c.burst=true;},who==='all'&&(a==='dead'||a==='action')?i*350:0);
+  if(who!=='all'||i===0)sfx(k,a)});
+  $$('#anims button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));
+  $('#msg').textContent=a==='dead'?'Le village pleure…':a==='action'?(who==='all'?'Chacun son rôle':ACT[who]):a==='revive'?'Retour parmi les vivants':a==='walk'?'Marche':'Repos';}
+function pick(w){who=w;$$('#who button').forEach(b=>b.classList.toggle('on',b.dataset.who===w));$('#actBtn').textContent=w==='all'?'Action':ACT[w];order.forEach(k=>C[k].sel=w===k)}
+$('#who').onclick=e=>{const b=e.target.closest('[data-who]');if(b)pick(b.dataset.who)};
+$('#anims').onclick=e=>{const b=e.target.closest('[data-a]');if(b){ac();play(b.dataset.a)}};
+$$('[data-sky]').forEach(b=>b.onclick=()=>{night=b.dataset.sky==='night';$$('[data-sky]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent='Son : '+(sound?'activé':'coupé');if(sound)ac()};
+
+/* ---------- caméra orbitale + sélection ---------- */
+let yaw=0,pitch=.28,dist=8.2,drag=null,moved=0;const ray=new T.Raycaster(),mv=new T.Vector2();
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};moved=0;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));yaw=drag.yaw-dx*.006;pitch=Math.max(.05,Math.min(.9,drag.pitch+dy*.004))});
+cv.addEventListener('pointerup',e=>{cv.style.cursor='grab';const d=drag;drag=null;if(!d||moved>6)return;const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+  const hit=ray.intersectObjects(order.map(k=>C[k].root),true)[0];if(hit)pick(hit.object.userData.char);else pick('all')});
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(5,Math.min(9,dist+e.deltaY*.005))},{passive:false});
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?58:40;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+/* ---------- boucle ---------- */
+const nightC=new T.Color(0x0b1028),dayC=new T.Color(0x8fc4ea),bg=new T.Color();let last=performance.now(),sparkT=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+  skyT+=((night?1:0)-skyT)*Math.min(1,dt*1.5);bg.copy(dayC).lerp(nightC,skyT);scene.background.copy(bg);fog.color.copy(bg);
+  hemi.intensity=.55+(1-skyT)*.5;hemi.color.setHex(night?0x6a78c8:0xffffff);key.intensity=.9+(1-skyT)*.6;key.color.lerpColors(new T.Color(0xfff1d6),new T.Color(0x9fb4ff),skyT);
+  stars.material.opacity=skyT;stars.material.transparent=true;moon.visible=skyT>.5;sun.visible=skyT<.5;fire.intensity=.4+skyT*1.1+S(clock*13)*.15*skyT;flame.scale.y=1+S(clock*11)*.15;
+  C.loup.P.eyes.forEach(e=>e.material.color.setHex(skyT>.5?0xffd23f:0x2a2a2a));
+  const cx=Math.sin(yaw)*dist*Math.cos(pitch),cz=Math.cos(yaw)*dist*Math.cos(pitch);cam.position.set(cx,1+Math.sin(pitch)*dist,cz+1);cam.lookAt(0,1,0);
+  for(const k of order){const c=C[k],lt=clock-c.t0;
+    apply(c,pose(c,reduce?0:clock,lt),dt);
+    c.ring.material.opacity+=((c.sel?.85:0)-c.ring.material.opacity)*.15;
+    if(c.anim==='action'){if(k==='sorciere'&&clock-sparkT>.08){sparkT=clock;const p=new T.Vector3();c.P.tip.getWorldPosition(p);emit(p,3,0x7dff8a,1.4,1)}
+      if(k==='voyante'){c.P.ballLight.intensity=1.5+S(clock*4)*.8;if(Math.random()<.2){const p=new T.Vector3();c.P.ball.getWorldPosition(p);emit(p,1,0x9fe8ff,.4,1.4,.6)}}
+      if(k==='loup'&&lt>.6&&lt<3.4&&Math.random()<.25){const p=new T.Vector3();c.P.jaw.getWorldPosition(p);emit(p,1,0xcfd8ff,.3,1.6,1.4)}}
+    else if(k==='voyante')c.P.ballLight.intensity*=.9;
+    // fantôme
+    const g=c.ghost;if(c.anim==='dead'&&clock>c.ghostT){const gt=clock-c.ghostT;g.position.set(c.home.x+S(gt*2)*.15,.6+gt*.7,c.home.z);c.gm.opacity=gt<.6?gt/.6*.55:Math.max(0,.55-(gt-.6)*.18)}else c.gm.opacity*=.9;
+    if(c.burst){c.burst=false;const p=c.home.clone();p.y=.5;emit(p,24,0xe9c46a,2,1.2)}}
+  stepParts(dt);R.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);$('#msg').textContent='Choisis une animation';
+}
+}
+</script>
+</body>
+</html>

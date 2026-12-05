@@ -1,0 +1,37 @@
+# m4nu-g4rou sur serveur.m4nu, servi par coolify-proxy via le réseau "proxy".
+# Copié sur le serveur dans /opt/g4rou/ avec deploy.sh, mosquitto.conf et veillee.acl.
+# L'image est construite et poussée par GitHub Actions ; deploy.sh fixe TAG au sha du commit.
+# Build local éventuel, depuis la racine du projet : docker compose -f deploy/compose.yaml build
+services:
+  g4rou:
+    image: ghcr.io/jvaldena/g4rou:${TAG:-latest}
+    build:
+      context: ..
+    container_name: g4rou
+    restart: unless-stopped
+    networks: [proxy, g4rou]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 100
+
+  g4rou-mqtt:
+    image: eclipse-mosquitto:2
+    container_name: g4rou-mqtt
+    restart: unless-stopped
+    networks: [g4rou]
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./veillee.acl:/mosquitto/config/veillee.acl:ro
+    read_only: true
+    tmpfs: [/mosquitto/data, /mosquitto/log]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 100
+
+networks:
+  proxy:
+    external: true
+  g4rou:

@@ -1,0 +1,6 @@
+dev/
+prototypes/
+node_modules/
+.git/
+.github/
+*.md

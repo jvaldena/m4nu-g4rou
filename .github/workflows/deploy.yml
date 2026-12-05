@@ -1,0 +1,91 @@
+# Mise en production de m4nu-g4rou sur serveur.m4nu (https://g4rou.m4nu.fr).
+# Push sur main (ou bouton « Run workflow ») :
+#   1. vérification de la syntaxe JS
+#   2. build de l'image Docker (Nginx + site statique), poussée sur GHCR
+#   3. le serveur récupère l'image et redémarre les conteneurs (deploy/deploy.sh)
+# Secrets requis (environnement GitHub « serveur.m4nu ») : voir deploy/README.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/jvaldena/g4rou
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Syntaxe JavaScript
+        run: for f in site/*.js; do node --check "$f"; done
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    environment:
+      name: serveur.m4nu
+      url: https://g4rou.m4nu.fr
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Mettre à jour les conteneurs sur le serveur
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # La clé est restreinte côté serveur à /opt/g4rou/deploy.sh :
+          # la commande ci-dessous n'est que ses arguments (utilisateur GHCR + tag).
+          # Le jeton GHCR passe par stdin pour ne jamais apparaître dans une ligne de commande.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            jerome@57.131.141.70 "${{ github.actor }} ${{ github.sha }}"
+      - name: Vérifier que le site répond
+        run: |
+          for i in $(seq 1 10); do
+            curl -fsS -o /dev/null https://g4rou.m4nu.fr && exit 0
+            sleep 5
+          done
+          echo "https://g4rou.m4nu.fr ne répond pas" >&2
+          exit 1

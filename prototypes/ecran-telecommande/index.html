@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veillée des Loups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: veillée de village, conte inquiétant, sobre et théâtral
+   IDEA: un décor de théâtre d'ombres que le meneur pilote depuis la coulisse
+   PICTURE: village et forêt en silhouettes, lune/soleil qui se lèvent, yeux dans les bois
+   COLOUR and TYPE: indigo nuit, or de lune, rouge sang en accent; Cormorant pour les titres, Figtree pour l'interface
+   LAYOUT: écran = scène plein cadre + titre de phase + annonces; télécommande = une colonne de gros boutons */
+:root{color-scheme:dark;--bg:#0b1028;--ink:#f1ead6;--mut:#a9a6c4;--card:#161c3d;--line:#2a3160;--gold:#e9c46a;--blood:#c2362b;--ok:#5fbf8f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{background:#0f1532;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;font-size:16px}
+.view{display:none}.view.on{display:block}
+/* ---------- accueil ---------- */
+#pick{min-height:100vh;padding:clamp(24px,5vw,64px) max(5vw,16px);background:radial-gradient(ellipse at 70% 0%,#2b2f6b 0,transparent 60%),var(--bg)}
+#pick h1{font-size:clamp(36px,6vw,56px);margin:0 0 8px}
+#pick p{color:var(--mut);max-width:62ch;margin:0 0 24px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;max-width:900px}
+.choice{text-align:left;padding:22px;border-radius:18px;background:linear-gradient(160deg,#1c2350,#121735);display:grid;gap:6px}
+.choice b{font-family:"Cormorant Garamond",serif;font-size:30px}
+.choice span{color:var(--mut)}
+/* ---------- écran ---------- */
+#ecran{position:fixed;inset:0;overflow:hidden;background:#05081a}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#scene *{transition:fill 5s ease,opacity 5s ease}
+.ph-nuit{--h1:#1a1f45;--h2:#11152f;--g:#0a0d20;--house:#0d1026;--roof:#090b1c;--tree:#0b0f24}
+.ph-jour{--h1:#7fa8c9;--h2:#5b8a5a;--g:#3f6b3d;--house:#c9a27a;--roof:#7a3f2e;--tree:#2f5a35}
+.ph-vote{--h1:#5c3a5e;--h2:#3a2440;--g:#2a1a2e;--house:#6b4a4a;--roof:#3a1f22;--tree:#2a1a2a}
+.h1{fill:var(--h1)}.h2{fill:var(--h2)}.gr{fill:var(--g)}.hs{fill:var(--house)}.rf{fill:var(--roof)}.tr{fill:var(--tree)}
+#skyD,#skyV,#stars,.eyes,.win{opacity:0}
+.ph-jour #skyD{opacity:1}.ph-vote #skyV{opacity:1}
+.ph-nuit #stars{opacity:1}.ph-nuit .eyes{opacity:1}
+.ph-nuit .win,.ph-vote .win{opacity:1}
+.win{fill:#ffcf6b}
+#sun,#moon{transition:transform 6s cubic-bezier(.4,0,.2,1)}
+#sun{transform:translate(1250px,1100px)}.ph-jour #sun{transform:translate(1180px,180px)}.ph-vote #sun{transform:translate(1300px,640px)}
+#moon{transform:translate(1240px,1100px)}.ph-nuit #moon{transform:translate(1240px,170px)}
+.eyes ellipse{fill:#ffd23f;animation:blink 6s infinite}
+.eyes:nth-of-type(2n) ellipse{animation-delay:2.3s}.eyes:nth-of-type(3n) ellipse{animation-delay:4.1s}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.eyes ellipse{transform-box:fill-box;transform-origin:center}
+.cloud{animation:drift 120s linear infinite}
+@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
+#fog{opacity:.55}.ph-jour #fog{opacity:.15}
+.hud{position:absolute;left:0;right:0;padding:clamp(16px,3vw,44px);pointer-events:none}
+.top{top:0;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+#phTitle{font-size:clamp(48px,8vw,120px);margin:0;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+#phSub{font-size:clamp(18px,2vw,28px);margin:6px 0 0;color:#f4ecd4;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#tvTimer{font:700 clamp(40px,6vw,96px)/1 Figtree,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+#tvTimer.low{color:#ff8a7a}
+.bottom{bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{padding:6px 14px;border-radius:999px;background:rgba(8,10,28,.62);border:1px solid rgba(255,255,255,.18);font-size:clamp(14px,1.4vw,20px);backdrop-filter:blur(4px)}
+.chip.dead{opacity:.55;text-decoration:line-through;text-decoration-color:var(--blood);text-decoration-thickness:3px}
+.chip small{opacity:.8;display:inline-block;text-decoration:none;margin-left:6px}
+#ann{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,.88));opacity:0;pointer-events:none;transition:opacity 1.5s}
+#ann.on{opacity:1}
+#ann .card{text-align:center;padding:24px;max-width:90vw}
+#annLabel{font-size:clamp(18px,2.2vw,32px);color:var(--gold);letter-spacing:.02em;margin:0 0 12px}
+#annNames{font-size:clamp(56px,9vw,150px);margin:0;color:#fff}
+#annRoles{font-size:clamp(20px,2.4vw,36px);color:#f0d9b5;margin:16px 0 0}
+#ann.on #annNames{animation:rise 2.4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(30px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flash .9s}
+@keyframes flash{0%{opacity:0}8%{opacity:.85}16%{opacity:.1}24%{opacity:.6}100%{opacity:0}}
+#gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,8,26,.86);z-index:5;text-align:center;padding:24px}
+#gate h2{font-size:clamp(36px,5vw,64px);margin:0 0 10px}
+#gate p{color:var(--mut);max-width:52ch;margin:0 auto 20px}
+.big{font-size:20px;padding:14px 28px;background:var(--gold);color:#1a1300;border:0;font-weight:700}
+#tvTools{position:absolute;right:12px;bottom:12px;z-index:4;display:flex;gap:8px;align-items:center;opacity:.25;transition:opacity .3s}
+#tvTools:hover,#tvTools:focus-within{opacity:1}
+#tvTools button{background:rgba(10,12,30,.75);font-size:14px}
+#link{font-size:13px;color:var(--mut);background:rgba(10,12,30,.75);padding:6px 10px;border-radius:999px}
+#sounds{position:absolute;right:12px;bottom:72px;z-index:6;width:min(420px,92vw);background:#12173a;border:1px solid var(--line);border-radius:16px;padding:18px;display:none}
+#sounds.on{display:block}
+#sounds h2{font-size:28px;margin:0 0 6px}
+#sounds p{color:var(--mut);font-size:14px;margin:0 0 12px}
+.slot{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.slot input{font-size:13px;padding:6px;min-height:36px}
+.slot button{min-height:36px;padding:4px 10px;font-size:13px}
+/* ---------- télécommande ---------- */
+#remote{max-width:560px;margin:0 auto;padding:16px 16px 80px;background:var(--bg)}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.rhead h1{font-size:34px;margin:0}
+.st{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;text-align:right}
+.dot{width:10px;height:10px;border-radius:50%;background:#666;flex:none}.dot.ok{background:var(--ok)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.sec h2{font-size:24px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h2 small{font:13px Figtree,sans-serif;color:var(--mut)}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.phases button{min-height:84px;display:grid;place-items:center;gap:2px;font-weight:700;font-size:17px}
+.phases svg{width:28px;height:28px}
+.phases button.cur{border-color:var(--gold);background:#2a2a4e;box-shadow:inset 0 0 0 2px var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{min-height:64px;font-weight:600;font-size:15px}
+.pad button:active{background:#33396b}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input[type=text]{flex:1 1 160px}
+.row label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=range]{flex:1;accent-color:var(--gold);padding:0}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.pl{display:grid;gap:6px;margin:10px 0}
+.p{display:grid;grid-template-columns:auto minmax(0,1fr) 120px;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;border:1px solid transparent}
+.p.sel{border-color:var(--blood);background:#3a1620}
+.p.dead .nm{text-decoration:line-through;color:var(--mut)}
+.p .nm{font-weight:600;overflow-wrap:anywhere}
+.p select{font-size:14px;min-height:40px;padding:4px}
+.p button.tg{min-height:40px;width:44px;padding:0;font-size:18px}
+.danger{background:var(--blood);border-color:var(--blood);color:#fff;font-weight:700}
+.wide{width:100%}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.gold{background:var(--gold);color:#1a1300;border:0;font-weight:700}
+.switch{margin-top:20px;font-size:14px;color:var(--mut);text-align:center}
+.switch button{font-size:14px;min-height:36px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== ACCUEIL ===================== -->
+<section id="pick" class="view">
+  <h1>Veillée des Loups</h1>
+  <p>Ouvre cette page deux fois avec le même compte : une fois sur la télé ou le PC (écran d'ambiance), une fois sur ton téléphone (télécommande). Les deux se synchronisent en direct.</p>
+  <div class="choices">
+    <button class="choice" data-go="ecran"><b>Écran d'ambiance</b><span>Sur la télé ou le PC branché à la télé. Décor, musique, hurlements, annonces des morts.</span></button>
+    <button class="choice" data-go="telecommande"><b>Télécommande</b><span>Sur le téléphone du meneur. Nuit, jour, vote, sons, désigner les morts.</span></button>
+  </div>
+</section>
+
+<!-- ===================== ÉCRAN ===================== -->
+<section id="ecran" class="view ph-nuit">
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03051a"/><stop offset=".6" stop-color="#18204c"/><stop offset="1" stop-color="#2e2a55"/></linearGradient>
+      <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa7e0"/><stop offset=".65" stop-color="#bfe2f4"/><stop offset="1" stop-color="#ffe0ad"/></linearGradient>
+      <linearGradient id="gV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241436"/><stop offset=".55" stop-color="#8e3a3a"/><stop offset="1" stop-color="#f2a65a"/></linearGradient>
+      <radialGradient id="moonGlow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="fogG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cfe8" stop-opacity="0"/><stop offset="1" stop-color="#c9cfe8" stop-opacity=".35"/></linearGradient>
+      <symbol id="pine" viewBox="0 0 60 140"><polygon points="30,0 52,48 40,48 58,92 42,92 60,130 0,130 18,92 2,92 20,48 8,48"/><rect x="26" y="128" width="8" height="12"/></symbol>
+    </defs>
+    <rect width="1600" height="900" fill="url(#gN)"/>
+    <rect id="skyV" width="1600" height="900" fill="url(#gV)"/>
+    <rect id="skyD" width="1600" height="900" fill="url(#gD)"/>
+    <g id="stars"></g>
+    <g id="moon"><circle r="180" fill="url(#moonGlow)"/><circle r="64" fill="#f4ecd0"/><circle cx="-18" cy="-12" r="11" fill="#ddd2ad"/><circle cx="20" cy="18" r="8" fill="#ddd2ad"/><circle cx="12" cy="-26" r="5" fill="#ddd2ad"/></g>
+    <g id="sun"><circle r="230" fill="url(#sunGlow)"/><circle r="72" fill="#fff0b3"/></g>
+    <g opacity=".5"><g class="cloud"><ellipse cx="200" cy="200" rx="160" ry="26" fill="#fff" opacity=".35"/><ellipse cx="260" cy="182" rx="90" ry="24" fill="#fff" opacity=".35"/></g></g>
+    <path class="h1" d="M0 560 C200 480 360 520 520 470 C700 420 860 500 1040 460 C1220 420 1400 480 1600 450 V900 H0Z"/>
+    <g id="forest" class="tr"></g>
+    <g id="eyes"></g>
+    <path class="h2" d="M0 700 C240 640 420 690 640 650 C860 610 1080 680 1300 640 C1440 615 1520 630 1600 620 V900 H0Z"/>
+    <g id="village"></g>
+    <rect id="fog" y="560" width="1600" height="340" fill="url(#fogG)"/>
+    <path class="gr" d="M0 800 C300 780 600 810 900 790 C1200 772 1400 800 1600 785 V900 H0Z"/>
+  </svg>
+  <div class="hud top"><div><h1 id="phTitle">Nuit 1</h1><p id="phSub">Le village s'endort…</p></div><div id="tvTimer"></div></div>
+  <div class="hud bottom" id="chips"></div>
+  <div id="ann"><div class="card"><p id="annLabel"></p><h2 id="annNames"></h2><p id="annRoles"></p></div></div>
+  <div id="flash"></div>
+  <div id="gate"><div><h2>Écran d'ambiance</h2><p>Clique pour activer le son et passer en plein écran. Ensuite, pilote tout depuis la télécommande sur ton téléphone.</p><button class="big" id="start">Lancer l'ambiance</button></div></div>
+  <div id="tvTools"><span id="link"><span class="dot" id="tvDot" style="display:inline-block;vertical-align:middle"></span> <span id="tvSt">Télécommande non détectée</span></span><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button data-go="pick">Quitter</button></div>
+  <div id="sounds"><h2>Mes sons</h2><p>Par défaut, les ambiances sont générées par la page. Tu peux les remplacer par tes propres fichiers MP3 (libres de droits). Ils restent enregistrés dans ce navigateur.</p><div id="slots"></div><button id="closeSounds">Fermer</button></div>
+</section>
+
+<!-- ===================== TÉLÉCOMMANDE ===================== -->
+<section id="telecommande" class="view">
+<div id="remote">
+  <div class="rhead"><h1>Maître du jeu</h1><div class="st"><span id="rSt">Connexion…</span><span class="dot" id="rDot"></span></div></div>
+
+  <div class="sec"><h2>Phase <small id="rRound">Nuit 1</small></h2>
+    <div class="phases">
+      <button data-ph="nuit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z"/></svg>Nuit</button>
+      <button data-ph="jour"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></svg>Jour</button>
+      <button data-ph="vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg>Vote</button>
+    </div>
+  </div>
+
+  <div class="sec"><h2>Sons</h2>
+    <div class="pad">
+      <button data-sfx="hurlement">Hurlement</button><button data-sfx="meute">Meute</button><button data-sfx="glas">Glas</button>
+      <button data-sfx="coeur">Cœur battant</button><button data-sfx="orage">Orage</button><button data-sfx="carillon">Carillon</button>
+    </div>
+    <div class="row" style="margin-top:10px"><label><input type="checkbox" id="rMusic" checked> Musique</label><input type="range" id="rVol" min="0" max="100" value="70" aria-label="Volume"><label><input type="checkbox" id="rVoice" checked> Voix</label></div>
+  </div>
+
+  <div class="sec"><h2>Joueurs <small id="rCount"></small></h2>
+    <p class="note" id="rHint">Touche un nom pour le désigner, puis annonce.</p>
+    <div class="pl" id="rPlayers"></div>
+    <button class="danger wide" id="rAnnounce" disabled>Annoncer</button>
+    <div class="row" style="margin-top:8px"><button id="rNobody" style="flex:1">Personne n'est mort</button><button id="rHide" style="flex:1">Masquer l'annonce</button></div>
+    <div class="row" style="margin-top:8px"><label><input type="checkbox" id="rReveal" checked> Révéler le rôle à l'écran</label></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="rNew" placeholder="Prénom du joueur" maxlength="24" aria-label="Nouveau joueur"><button id="rAdd" class="gold">Ajouter</button></div>
+  </div>
+
+  <div class="sec"><h2>Minuteur</h2>
+    <div class="row"><button data-t="60">1 min</button><button data-t="120">2 min</button><button data-t="180">3 min</button><button data-t="300">5 min</button><button data-t="0">Stop</button></div>
+    <p class="note" id="rTimer">Aucun minuteur.</p>
+  </div>
+
+  <div class="sec"><h2>Message à l'écran</h2>
+    <div class="row"><input type="text" id="rMsg" placeholder="Ex. : La voyante se réveille" maxlength="80" aria-label="Message"><button id="rMsgGo" class="gold">Afficher</button></div>
+    <div class="row" style="margin-top:8px"><button data-msg="Les loups-garous se réveillent">Les loups</button><button data-msg="La voyante se réveille">La voyante</button><button data-msg="La sorcière se réveille">La sorcière</button></div>
+  </div>
+
+  <div class="sec"><h2>Partie</h2><button id="rReset" class="wide">Nouvelle partie</button><p class="note">Garde les joueurs, remet tout le monde en vie et repart à la nuit 1.</p></div>
+  <div class="switch"><button data-go="pick">Changer de mode</button></div>
+</div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES=['Villageois','Loup-garou','Voyante','Sorcière','Chasseur','Cupidon','Autre'];
+const SUB={nuit:"Le village s'endort…",jour:'Le village se réveille',vote:'Le village délibère'};
+const store={get(k,d){try{const v=localStorage.getItem('vl_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('vl_'+k,JSON.stringify(v))}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- routing ---------- */
+let mode='pick';
+function show(m){mode=['ecran','telecommande'].includes(m)?m:'pick';$$('.view').forEach(v=>v.classList.toggle('on',v.id===mode));store.set('mode',mode);
+  if(location.hash.slice(1)!==mode){try{history.replaceState(null,'',mode==='pick'?location.pathname:'#'+mode)}catch(e){}}
+  setRole();setStatus();if(mode==='telecommande')renderRemote();if(mode==='ecran')hello();}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- shared state ---------- */
+const SAMPLE=['Camille','Lucas','Inès','Hugo','Léa','Nathan','Chloé','Malik'].map(n=>({id:uid(),n,r:'Villageois',alive:true}));
+let S=store.get('state',null)||{phase:'nuit',round:1,players:SAMPLE,ann:null,timerLeft:0,music:true,vol:70,voice:true,reveal:true,v:0};
+let sel=new Set();
+
+/* ---------- transport: room (cross-device) + BroadcastChannel (same browser) ---------- */
+let room=null,bc=null;const handlers={};
+try{bc=new BroadcastChannel('veillee-loups');bc.onmessage=e=>handlers[e.data.t]?.(e.data.d)}catch(e){}
+function send(t,d){bc?.postMessage({t,d});room?.emit(t,d).catch(()=>{})}
+function on(t,fn){handlers[t]=fn}
+(async()=>{try{room=await window.claude?.use?.('room')}catch(e){room=null}
+  if(!room){setStatus();return}
+  ['state','sfx','hello'].forEach(t=>room.on(t,m=>{if(!m.sameTab)handlers[t]?.(m.data)},()=>{}));
+  room.onPeers(()=>{setStatus();if(mode==='telecommande')pushState()},()=>{});
+  room.onConnection(()=>setStatus(),()=>{});
+  setRole();hello();})();
+function setRole(){room?.presence({role:mode}).catch(()=>{})}
+function setStatus(){
+  const peers=room?room.peers():[];const has=r=>peers.some(p=>!p.sameTab&&p.presence?.role===r);
+  const conn=room&&room.connected();
+  $('#rSt').textContent=!room?'Synchro indisponible (même navigateur seulement)':!conn?'Connexion…':has('ecran')?'Écran connecté':'Écran non détecté';
+  $('#rDot').classList.toggle('ok',!!(conn&&has('ecran')));
+  $('#tvSt').textContent=!room?'Synchro indisponible':has('telecommande')?'Télécommande connectée':'Télécommande non détectée';
+  $('#tvDot').classList.toggle('ok',!!(conn&&has('telecommande')));}
+
+/* ===================== TÉLÉCOMMANDE ===================== */
+let tEnd=0;
+function pushState(){if(mode!=='telecommande')return;S.timerLeft=tEnd?Math.max(0,tEnd-Date.now()):0;S.v++;store.set('state',S);send('state',S)}
+function commit(){pushState();renderRemote()}
+on('hello',()=>pushState());
+setInterval(()=>{if(mode==='telecommande'){pushState();tick()}},5000);
+function tick(){const l=tEnd?Math.max(0,Math.ceil((tEnd-Date.now())/1000)):0;$('#rTimer').textContent=l?`Il reste ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'Aucun minuteur.';if(tEnd&&!l)tEnd=0}
+setInterval(()=>{if(mode==='telecommande')tick()},1000);
+
+function renderRemote(){
+  $$('.phases button').forEach(b=>b.classList.toggle('cur',b.dataset.ph===S.phase));
+  $('#rRound').textContent=(S.phase==='nuit'?'Nuit ':'Jour ')+S.round;
+  const alive=S.players.filter(p=>p.alive).length;$('#rCount').textContent=`${alive} en vie sur ${S.players.length}`;
+  $('#rPlayers').innerHTML=S.players.map(p=>`<div class="p${p.alive?'':' dead'}${sel.has(p.id)?' sel':''}" data-id="${esc(p.id)}">
+    <button class="tg" data-act="${p.alive?'pick':'revive'}" aria-label="${p.alive?'Désigner':'Ramener en jeu'} ${esc(p.n)}">${p.alive?(sel.has(p.id)?'✕':'○'):'↺'}</button>
+    <span class="nm">${esc(p.n)}</span>
+    <select data-act="role" aria-label="Rôle de ${esc(p.n)}">${ROLES.map(r=>`<option${r===p.r?' selected':''}>${r}</option>`).join('')}</select></div>`).join('')||'<p class="note">Ajoute tes joueurs ci-dessous.</p>';
+  const n=sel.size,names=S.players.filter(p=>sel.has(p.id)).map(p=>p.n);
+  const b=$('#rAnnounce');b.disabled=!n;b.textContent=n?(S.phase==='vote'?'Éliminer ':'Annoncer la mort de ')+names.join(', '):'Désigne un ou plusieurs joueurs';
+  $('#rMusic').checked=S.music;$('#rVol').value=S.vol;$('#rVoice').checked=S.voice;$('#rReveal').checked=S.reveal;tick();}
+
+$('#rPlayers').addEventListener('click',e=>{const row=e.target.closest('.p');if(!row||e.target.closest('select'))return;const id=row.dataset.id,p=S.players.find(x=>x.id===id);if(!p)return;
+  if(!p.alive){if(e.target.dataset.act==='revive'){p.alive=true;commit()}return}
+  sel.has(id)?sel.delete(id):sel.add(id);renderRemote();});
+$('#rPlayers').addEventListener('change',e=>{if(e.target.dataset.act!=='role')return;const p=S.players.find(x=>x.id===e.target.closest('.p').dataset.id);if(p){p.r=e.target.value;commit()}});
+$$('.phases button').forEach(b=>b.onclick=()=>{const ph=b.dataset.ph;if(ph===S.phase)return;if(ph==='nuit')S.round++;S.phase=ph;S.ann=null;sel.clear();commit()});
+$$('[data-sfx]').forEach(b=>b.onclick=()=>send('sfx',{k:b.dataset.sfx,id:uid()}));
+$('#rMusic').onchange=e=>{S.music=e.target.checked;commit()};
+$('#rVol').oninput=e=>{S.vol=+e.target.value;pushState()};
+$('#rVoice').onchange=e=>{S.voice=e.target.checked;commit()};
+$('#rReveal').onchange=e=>{S.reveal=e.target.checked;commit()};
+$('#rAnnounce').onclick=()=>{const ds=S.players.filter(p=>sel.has(p.id));if(!ds.length)return;ds.forEach(p=>p.alive=false);
+  S.ann={id:uid(),kind:S.phase==='vote'?'vote':'mort',names:ds.map(p=>p.n),roles:ds.map(p=>p.r)};sel.clear();commit()};
+$('#rNobody').onclick=()=>{S.ann={id:uid(),kind:'personne',names:[],roles:[]};sel.clear();commit()};
+$('#rHide').onclick=()=>{S.ann=null;commit()};
+const addP=()=>{const v=$('#rNew').value.trim();if(!v)return;S.players.push({id:uid(),n:v,r:'Villageois',alive:true});$('#rNew').value='';commit()};
+$('#rAdd').onclick=addP;$('#rNew').onkeydown=e=>{if(e.key==='Enter')addP()};
+$$('[data-t]').forEach(b=>b.onclick=()=>{const s=+b.dataset.t;tEnd=s?Date.now()+s*1000:0;commit()});
+const msg=t=>{if(!t)return;S.ann={id:uid(),kind:'msg',text:t,names:[],roles:[]};commit()};
+$('#rMsgGo').onclick=()=>{msg($('#rMsg').value.trim());$('#rMsg').value=''};
+$$('[data-msg]').forEach(b=>b.onclick=()=>msg(b.dataset.msg));
+let armed=0;$('#rReset').onclick=e=>{if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Touche encore pour confirmer';setTimeout(()=>e.target.textContent='Nouvelle partie',4000);return}
+  S.players.forEach(p=>p.alive=true);Object.assign(S,{phase:'nuit',round:1,ann:null});tEnd=0;sel.clear();e.target.textContent='Nouvelle partie';commit()};
+document.addEventListener('keydown',e=>{if(mode==='telecommande'&&e.target.tagName==='INPUT'&&e.key==='Enter'&&e.target.id==='rMsg')$('#rMsgGo').click()});
+
+/* ===================== ÉCRAN ===================== */
+// --- build scene ---
+(()=>{const ns='http://www.w3.org/2000/svg';let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  $('#stars').innerHTML=Array.from({length:140},()=>`<circle cx="${(rnd()*1600)|0}" cy="${(rnd()*480)|0}" r="${(rnd()*1.6+.4).toFixed(1)}" fill="#fff" opacity="${(rnd()*.7+.3).toFixed(2)}"/>`).join('');
+  let f='';for(let i=0;i<46;i++){const x=i*36-20+rnd()*18,s=.7+rnd()*.7;f+=`<use href="#pine" x="${x|0}" y="${(560-130*s+rnd()*30)|0}" width="${60*s|0}" height="${140*s|0}"/>`}
+  for(let i=0;i<26;i++){const x=rnd()*1600,s=1+rnd()*.8;f+=`<use href="#pine" x="${x|0}" y="${(620-140*s)|0}" width="${60*s|0}" height="${140*s|0}"/>`}$('#forest').innerHTML=f;
+  $('#eyes').innerHTML=[[180,520],[610,540],[905,515],[1380,530],[1500,560]].map(([x,y])=>`<g class="eyes"><ellipse cx="${x}" cy="${y}" rx="5" ry="3"/><ellipse cx="${x+16}" cy="${y}" rx="5" ry="3"/></g>`).join('');
+  const H=[[360,640,1],[470,660,.85],[700,630,1.1],[860,650,.9],[1010,640,1],[1160,660,.8]];
+  let v=H.map(([x,y,s])=>{const w=110*s,h=70*s;return `<g><rect class="hs" x="${x}" y="${y-h}" width="${w}" height="${h}"/><polygon class="rf" points="${x-10},${y-h} ${x+w/2},${y-h-50*s} ${x+w+10},${y-h}"/><rect class="win" x="${x+w*.18}" y="${y-h*.7}" width="${w*.2}" height="${h*.28}"/><rect class="win" x="${x+w*.6}" y="${y-h*.7}" width="${w*.2}" height="${h*.28}"/></g>`}).join('');
+  v+=`<g><rect class="hs" x="580" y="470" width="70" height="200"/><polygon class="rf" points="570,470 615,370 660,470"/><rect class="win" x="603" y="500" width="24" height="36" rx="12"/><rect class="rf" x="612" y="340" width="6" height="34"/><rect class="rf" x="602" y="350" width="26" height="6"/></g>`;
+  $('#village').innerHTML=v;})();
+
+// --- audio engine (synthèse Web Audio, aucune dépendance) ---
+let A=null;const custom={};
+function initAudio(){if(A)return;const C=new (window.AudioContext||window.webkitAudioContext)();
+  const master=C.createGain(),music=C.createGain(),sfx=C.createGain();music.connect(master);sfx.connect(master);master.connect(C.destination);
+  const len=C.sampleRate*2,nb=C.createBuffer(1,len,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const ir=C.createBuffer(2,C.sampleRate*3,C.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,3)}
+  const verb=C.createConvolver();verb.buffer=ir;const vg=C.createGain();vg.gain.value=.5;verb.connect(vg);vg.connect(master);
+  const noise=()=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s};
+  const osc=(type,f)=>{const o=C.createOscillator();o.type=type;o.frequency.value=f;o.start();return o};
+  const G={},SG={};for(const p of ['nuit','jour','vote']){G[p]=C.createGain();G[p].gain.value=0;G[p].connect(music);SG[p]=C.createGain();SG[p].connect(G[p])}
+  // nuit: vent + bourdon + grillons
+  {const n=noise(),bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;const l=osc('sine',.07),lg=C.createGain();lg.gain.value=260;l.connect(lg);lg.connect(bp.frequency);const g=C.createGain();g.gain.value=.32;n.connect(bp);bp.connect(g);g.connect(SG.nuit);
+   const dg=C.createGain();dg.gain.value=.05;osc('sine',55).connect(dg);osc('sine',82.4).connect(dg);dg.connect(SG.nuit);}
+  // jour: brise + accord doux
+  {const n=noise(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;const g=C.createGain();g.gain.value=.07;n.connect(lp);lp.connect(g);g.connect(SG.jour);
+   const pg=C.createGain();pg.gain.value=.018;const pl=C.createBiquadFilter();pl.type='lowpass';pl.frequency.value=1100;[261.6,329.6,392,523.3].forEach(f=>osc('triangle',f).connect(pl));pl.connect(pg);pg.connect(SG.jour);}
+  // vote: bourdon tendu + souffle
+  {const dg=C.createGain();dg.gain.value=.05;osc('sine',73.4).connect(dg);osc('sawtooth',110).connect((()=>{const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=240;f.connect(dg);return f})());dg.connect(SG.vote);
+   const n=noise(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;const g=C.createGain();g.gain.value=.06;n.connect(lp);lp.connect(g);g.connect(SG.vote);}
+  A={C,nb,master,music,sfx,verb,G,SG,noise,osc};applyVolume();setMusic();
+  setInterval(ambientTick,700);loadCustom();}
+function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel)}
+function chirp(dest,f1,f2,t,dur,vol){const{C}=A;const o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,.01,vol,dur*.5,dur*.5);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.1)}
+let lastHowl=Date.now();
+function ambientTick(){if(!A||!S.music)return;const t=A.C.currentTime;
+  if(curPhase==='nuit'&&!custom.nuit){if(Math.random()<.5)for(let i=0;i<3;i++)chirp(A.SG.nuit,4300,4500,t+i*.06,.035,.03);
+    if(Date.now()-lastHowl>45000&&Math.random()<.08){lastHowl=Date.now();howl(t,330+Math.random()*60,.25)}}
+  if(curPhase==='jour'&&!custom.jour&&Math.random()<.35){const n=2+(Math.random()*3|0),b=2200+Math.random()*1400;for(let i=0;i<n;i++)chirp(A.SG.jour,b,b*1.4,t+i*.13,.09,.05)}
+  if(curPhase==='vote'&&!custom.vote&&Math.random()<.6)thump(A.SG.vote,t,.25);}
+function howl(t,b,vol=1){const{C,sfx,verb}=A;const o=C.createOscillator(),o2=C.createOscillator(),g=C.createGain(),g2=C.createGain(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;
+  const l=C.createOscillator(),lg=C.createGain();l.frequency.value=5.2;lg.gain.value=7;l.connect(lg);lg.connect(o.frequency);
+  [o,o2].forEach((x,i)=>{const m=i?2:1;x.frequency.setValueAtTime(b*.72*m,t);x.frequency.linearRampToValueAtTime(b*m,t+.6);x.frequency.linearRampToValueAtTime(b*1.04*m,t+2.2);x.frequency.linearRampToValueAtTime(b*.68*m,t+3.4)});
+  o2.connect(g2);g2.gain.value=.25;g2.connect(lp);o.connect(lp);lp.connect(g);env(g,t,.5,.22*vol,1.9,1.1);g.connect(sfx);g.connect(verb);[o,o2,l].forEach(x=>{x.start(t);x.stop(t+4)})}
+function bell(t,f,vol=.4,dec=5){const{C,sfx,verb}=A;[[1,1],[2,.45],[2.76,.5],[5.4,.2],[8.9,.08]].forEach(([m,a])=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(vol*a,t);g.gain.exponentialRampToValueAtTime(.0001,t+dec/m**.3);o.connect(g);g.connect(sfx);g.connect(verb);o.start(t);o.stop(t+dec)})}
+function thump(dest,t,vol=.8){const{C}=A;[0,.22].forEach(d=>{const o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.15);env(g,t+d,.01,vol*(d?.7:1),.03,.15);o.connect(g);g.connect(dest);o.start(t+d);o.stop(t+d+.3)})}
+function thunder(t){const{C,sfx,verb}=A;const n=C.createBufferSource();n.buffer=A.nb;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(2500,t);lp.frequency.exponentialRampToValueAtTime(120,t+3);const g=C.createGain();env(g,t,.02,.9,.2,3.5);n.connect(lp);lp.connect(g);g.connect(sfx);g.connect(verb);n.start(t);n.stop(t+5)}
+function playSfx(k){if(!A)return;const t=A.C.currentTime+.05;
+  if(k==='hurlement'){if(custom.hurlement){const a=new Audio(custom.hurlement);a.volume=S.vol/100;a.play().catch(()=>{});return}howl(t,380)}
+  if(k==='meute'){howl(t,400);howl(t+.7,340,.8);howl(t+1.5,450,.7);howl(t+2.1,310,.6)}
+  if(k==='glas'){for(let i=0;i<3;i++)bell(t+i*2.4,98,.5,6)}
+  if(k==='coeur'){for(let i=0;i<8;i++)thump(A.sfx,t+i*.85,1)}
+  if(k==='orage'){thunder(t);$('#flash').classList.remove('go');void $('#flash').offsetWidth;$('#flash').classList.add('go')}
+  if(k==='carillon'){[1046.5,1318.5,1568,2093].forEach((f,i)=>bell(t+i*.32,f,.12,3))}}
+function applyVolume(){if(!A)return;A.master.gain.setTargetAtTime(S.vol/100,A.C.currentTime,.2);Object.values(custom.el||{}).forEach(a=>a.volume=1)}
+let curPhase='nuit';
+function setMusic(){if(!A)return;const t=A.C.currentTime;for(const p in A.G){const target=S.music&&p===curPhase?(annOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
+  const el=custom.el?.[p];if(el){if(target>0)el.play().catch(()=>{});else setTimeout(()=>{if(curPhase!==p||!S.music)el.pause()},4000)}}}
+
+// --- sons personnalisés (IndexedDB) ---
+const SLOTS=[['nuit','Musique nuit'],['jour','Musique jour'],['vote','Musique vote'],['hurlement','Hurlement']];
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('veillee',1);r.onupgradeneeded=()=>r.result.createObjectStore('sons');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbOp(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('sons',mode),q=fn(tx.objectStore('sons'));tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)})}
+function useCustom(k,blob){if(custom[k])URL.revokeObjectURL(custom[k]);custom[k]=blob?URL.createObjectURL(blob):null;
+  if(A&&k!=='hurlement'){custom.el=custom.el||{};if(custom.el[k]){custom.el[k].pause();custom.el[k].src=''}
+    if(blob){const el=new Audio(custom[k]);el.loop=true;el.crossOrigin='anonymous';try{A.C.createMediaElementSource(el).connect(A.G[k])}catch(e){}custom.el[k]=el;A.SG[k].gain.value=0}else{delete custom.el[k];A.SG[k].gain.value=1}setMusic()}
+  renderSlots()}
+async function loadCustom(){try{for(const[k]of SLOTS){const b=await dbOp('readonly',s=>s.get(k));if(b)useCustom(k,b)}}catch(e){}}
+function renderSlots(){$('#slots').innerHTML=SLOTS.map(([k,l])=>`<div class="slot"><b>${l}</b><input type="file" accept="audio/*" data-slot="${k}" aria-label="${l}"><button data-clear="${k}"${custom[k]?'':' disabled'}>${custom[k]?'Retirer':'Par défaut'}</button></div>`).join('')}
+$('#slots').addEventListener('change',async e=>{const k=e.target.dataset.slot,f=e.target.files[0];if(!k||!f)return;try{await dbOp('readwrite',s=>s.put(f,k))}catch(x){}useCustom(k,f)});
+$('#slots').addEventListener('click',async e=>{const k=e.target.dataset.clear;if(!k)return;try{await dbOp('readwrite',s=>s.delete(k))}catch(x){}useCustom(k,null)});
+renderSlots();
+$('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#ecran').requestFullscreen?.().catch(()=>{})}catch(e){}};
+$('#btnFs').onclick=fs;
+$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();initTTS()};
+
+// --- voix ---
+let tts=null;async function initTTS(){try{tts=await window.claude?.use?.('tts')}catch(e){tts=null}}
+function say(text){if(!S.voice||!text)return;if(tts){tts.speak(text,{language:'fr',voice:'rounded',rate:.9}).catch(()=>fallbackSay(text));return}fallbackSay(text)}
+function fallbackSay(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
+
+// --- appliquer l'état reçu ---
+let lastAnn=null,annOn=false,annTimer=0,tvEnd=0;
+function hello(){if(mode==='ecran')send('hello',{});setRole();setStatus()}
+on('state',d=>{if(!d||typeof d!=='object'||!Array.isArray(d.players))return;S=d;store.set('state',S);if(mode==='ecran')applyTV();if(mode==='telecommande')renderRemote()});
+on('sfx',d=>{if(mode==='ecran'&&d&&typeof d.k==='string')playSfx(d.k)});
+function applyTV(){const ph=['nuit','jour','vote'].includes(S.phase)?S.phase:'nuit';
+  if(ph!==curPhase){curPhase=ph;if(A){const t=A.C.currentTime+.3;if(ph==='nuit')howl(t,380,.8);if(ph==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(ph==='vote')bell(t,130.8,.35,5)}}
+  $('#ecran').className='view on ph-'+ph;
+  $('#phTitle').textContent=(ph==='nuit'?'Nuit ':ph==='jour'?'Jour ':'Vote · jour ')+(+S.round||1);$('#phSub').textContent=SUB[ph];
+  $('#chips').innerHTML=(S.players||[]).map(p=>`<span class="chip${p.alive?'':' dead'}">${esc(p.n)}${!p.alive&&S.reveal?`<small>${esc(p.r)}</small>`:''}</span>`).join('');
+  tvEnd=S.timerLeft>0?Date.now()+S.timerLeft:0;
+  applyVolume();setMusic();
+  const a=S.ann;
+  if(!a){hideAnn();return}
+  if(a.id===lastAnn)return;lastAnn=a.id;
+  const names=(a.names||[]).map(String),roles=(a.roles||[]).map(String);let label='',big='',small='',speech='';
+  if(a.kind==='mort'){label='Au lever du jour, le village pleure';big=list(names);small=S.reveal?roles.map((r,i)=>`${names[i]} : ${r}`).join(' · '):'';speech=`Le village pleure ${list(names)}.`+(S.reveal?' '+names.map((n,i)=>`${n} était ${roles[i]}.`).join(' '):'');if(A)for(let i=0;i<3;i++)bell(A.C.currentTime+.1+i*2.4,98,.5,6)}
+  else if(a.kind==='vote'){label='Le village a tranché';big=list(names);small=S.reveal?roles.map((r,i)=>`${names[i]} : ${r}`).join(' · '):'';speech=`Le village a décidé : ${list(names)} quitte la partie.`+(S.reveal?' '+names.map((n,i)=>`${n} était ${roles[i]}.`).join(' '):'');if(A)bell(A.C.currentTime+.1,82.4,.6,7)}
+  else if(a.kind==='personne'){label='Miracle';big='Personne n’est mort cette nuit';speech='Miracle. Personne n’est mort cette nuit.';if(A)[784,988,1175].forEach((f,i)=>bell(A.C.currentTime+.1+i*.3,f,.12,3))}
+  else if(a.kind==='msg'){label='';big=String(a.text||'');speech=big}
+  $('#annLabel').textContent=label;$('#annNames').textContent=big;$('#annRoles').textContent=small;
+  $('#annNames').style.fontSize=big.length>28?'clamp(40px,6vw,96px)':'';
+  const el=$('#ann');el.classList.remove('on');void el.offsetWidth;el.classList.add('on');annOn=true;setMusic();
+  setTimeout(()=>say(speech),a.kind==='msg'?200:2500);
+  clearTimeout(annTimer);annTimer=setTimeout(hideAnn,a.kind==='msg'?9000:16000);}
+function hideAnn(){$('#ann').classList.remove('on');if(annOn){annOn=false;setMusic()}}
+setInterval(()=>{if(mode!=='ecran')return;const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);
+  if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4)}},500);
+
+// --- démarrage ---
+show(location.hash.slice(1)||store.get('mode','pick'));
+if(mode==='ecran')applyTV();
+}
+</script>
+</body>
+</html>
