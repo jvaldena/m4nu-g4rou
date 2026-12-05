@@ -109,7 +109,7 @@ function freshGame(){return {gid:NET.gid,phase:'lobby',players:[],comp:{},night:
 function save(){LS.set('gm_'+NET.gid,G);publishPub()}
 function publishPub(){if(!G)return;const t=G.tv;const out={v:Date.now(),phase:G.phase,winner:G.winner,
   players:seated().map(p=>({id:p.id,name:p.name,alive:p.alive,role:(!p.alive||G.phase==='end')?p.role:null})),
-  tv:{phase:t.phase,round:t.round,ann:t.ann,sub:t.sub,timerLeft:t.timerEnd?Math.max(0,t.timerEnd-Date.now()):0,music:t.music,vol:t.vol,voice:t.voice}};pub('pub',out,true)}
+  comp:G.phase!=='lobby'?G.comp:null,tv:{step:G.phase==='lobby'||G.phase==='end'?null:(G.queue[G.qi]?.k||null),phase:t.phase,round:t.round,ann:t.ann,sub:t.sub,timerLeft:t.timerEnd?Math.max(0,t.timerEnd-Date.now()):0,music:t.music,vol:t.vol,voice:t.voice}};pub('pub',out,true)}
 function privOf(p){const ex=[];
   if(isWolf(p)){const o=G.players.filter(q=>q!==p&&isWolf(q)).map(q=>q.name);ex.push(o.length?'Tes complices : '+o.join(', '):'Tu es le seul loup.')}
   if(p.role==='loup_blanc')ex.push('Tu chasses avec la meute, mais tu gagnes seul.');
