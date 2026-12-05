@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17150f">
-<title>g4rou · la veillée des loups · m4nu</title>
+<title>m4nu g4rou · la veillée des loups</title>
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,10 +16,9 @@
 <!-- ============ ACCUEIL ============ -->
 <section id="v-home" class="view">
   <div class="home">
-    <div class="brandbar"><a href="https://m4nu.fr" aria-label="m4nu"><img src="brand/m4nu-light.svg" alt="m4nu" width="132" height="38"></a><span class="kick">Jeux de société · soirée</span></div>
     <div class="poster">
       <span class="kick" style="color:var(--blood)">Le compagnon du meneur</span>
-      <h1 class="wordmark">g<i>4</i>rou</h1>
+      <h1 class="lockup"><img class="sym" src="brand/m4nu-symbole-ocre.svg" alt="" width="96" height="73"><span class="wordmark"><span class="m">m4nu</span> g<i>4</i>rou</span></h1>
       <p class="tag-line">La veillée des loups commence à la tombée de la nuit.</p>
       <svg class="art" viewBox="0 0 900 120" aria-hidden="true" fill="currentColor">
         <circle cx="760" cy="38" r="26"/><circle cx="772" cy="32" r="22" fill="var(--paper)"/>
@@ -59,7 +58,7 @@
     <g id="fog"><path d="M120 662 C260 652 380 668 520 660"/><path d="M980 648 C1100 640 1220 654 1360 646"/><path d="M300 732 C460 722 600 740 780 728 S1000 720 1100 730"/><path d="M1240 760 C1360 752 1460 764 1560 756"/></g>
     <path class="gr" d="M0 800 C300 780 600 810 900 790 C1200 772 1400 800 1600 785 V900 H0Z"/>
   </svg>
-  <div class="hud top"><div><p class="kick" id="phKick">g4rou · la veillée</p><h1 id="phTitle">La veillée des loups</h1><p id="phSub">En attente des joueurs</p></div><div id="tvTimer"></div></div>
+  <div class="hud top"><div><p class="kick" id="phKick">m4nu g4rou · la veillée</p><h1 id="phTitle">La veillée des loups</h1><p id="phSub">En attente des joueurs</p></div><div id="tvTimer"></div></div>
   <div class="hud bottom" id="chips"></div>
 
   <div id="lobby">
@@ -78,17 +77,15 @@
 
   <div id="ann"><div class="card"><p id="annLabel"></p><h2 id="annNames"></h2><p id="annRoles"></p></div></div>
   <div id="flash"></div>
-  <div class="tvBrand"><img src="brand/m4nu-dark.svg" alt="m4nu" width="120" height="35"></div>
-  <div id="gate"><div><img src="brand/m4nu-dark.svg" alt="m4nu" width="140" height="40"><h2>La veillée des loups</h2><p>Clique pour activer le son et passer en plein écran.</p><button class="big" id="start">Lancer l'écran</button></div></div>
+  <div id="gate"><div><p class="lockup gateMark"><img class="sym" src="brand/m4nu-symbole-ocre.svg" alt="" width="40" height="31"><span class="wordmark"><span class="m">m4nu</span> g<i>4</i>rou</span></p><h2>La veillée des loups</h2><p>Clique pour activer le son et passer en plein écran.</p><button class="big" id="start">Lancer l'écran</button></div></div>
   <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
   <div id="sounds"><h2>Mes sons</h2><p>Remplace les ambiances générées par tes propres fichiers MP3 libres de droits. Ils restent dans ce navigateur.</p><div id="slots"></div><button id="closeSounds">Fermer</button></div>
 </section>
 
 <!-- ============ MENEUR ============ -->
 <section id="v-gm" class="view">
-  <header class="gmHead"><h1><span class="wordmark">g<i>4</i>rou</span><small>Meneur</small></h1><div class="st"><span id="gmSt">Connexion…</span><span class="dot" id="gmDot"></span></div></header>
+  <header class="gmHead"><h1 class="lockup"><img class="sym" src="brand/m4nu-symbole-ocre.svg" alt="" width="30" height="23"><span class="wordmark"><span class="m">m4nu</span> g<i>4</i>rou</span><small>Meneur</small></h1><div class="st"><span id="gmSt">Connexion…</span><span class="dot" id="gmDot"></span></div></header>
   <main id="gmMain"></main>
-  <div class="gmFoot"><img src="brand/m4nu-dark.svg" alt="m4nu" width="120" height="35"></div>
   <nav class="tabs" id="gmTabs">
     <button data-tab="partie" class="on">Partie</button><button data-tab="joueurs">Joueurs</button><button data-tab="ambiance">Ambiance</button>
   </nav>
