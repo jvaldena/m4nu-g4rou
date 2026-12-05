@@ -326,7 +326,7 @@ async function startPlayer(){show('v-pl');ME=LS.get('me_'+NET.gid,null);renderPl
   await netStart();if(ME){sub('p/'+ME.pid,d=>{PRIV=d;renderPl()});pub('j/'+ME.pid,{pid:ME.pid,name:ME.name},true)}
   sub('pub',d=>{P=d;renderPl()})}
 function renderPl(){const m=$('#plMain');
-  if(!ME){m.innerHTML=`<p class="kick" style="color:var(--gold)">La veillée des loups</p><h1 class="lockup"><img class="logo" src="brand/m4nu-games-dark.svg" alt="m4nu" width="150" height="43"><span class="wordmark">g<i>4</i>rou</span></h1><p class="sub">Partie ${esc(NET.gid)}. Entre ton prénom pour rejoindre le village.</p>
+  if(!ME){m.innerHTML=`<p class="kick" style="color:var(--gold)">La veillée des loups</p><h1 class="lockup"><img class="logo" src="brand/m4nu-g4rou-symbole.png" alt="" width="198" height="152"><span class="wordmark"><span class="m">m4nu</span> g<i>4</i>rou</span></h1><p class="sub">Partie ${esc(NET.gid)}. Entre ton prénom pour rejoindre le village.</p>
     <input type="text" id="plName" maxlength="24" placeholder="Ton prénom" autocomplete="given-name" aria-label="Ton prénom"><button class="gold" id="plJoin" style="min-height:56px;font-size:18px">Rejoindre</button><p class="note" id="plNet"></p>`;
     $('#plJoin').onclick=joinGame;$('#plName').onkeydown=e=>{if(e.key==='Enter')joinGame()};return}
   const inGame=P&&P.players?.some(p=>p.id===ME.pid);const meP=P?.players?.find(p=>p.id===ME.pid);
