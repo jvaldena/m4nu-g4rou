@@ -59,18 +59,18 @@ function homeArt(){let r=3;const rnd=()=>(r=(r*9301+49297)%233280)/233280,g=$('#
   f+='<path d="M380 118v-34l22-18 22 18v34zM440 118v-24l16-13 16 13v24z"/><rect x="396" y="92" width="10" height="10" fill="#e7b24a"/>';g.innerHTML=f}
 function say(text){if(!AUD.voice||!text)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
-async function startTV(){show('v-tv');buildScene();LS.set('last',link('tv'));
+async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv'));LS.set('last',link('tv'));
   $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#gameCode').textContent=NET.gid;
   $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
   const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#v-tv').requestFullscreen?.().catch(()=>{})}catch(e){}};
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV()};
   $('#btnQuit').onclick=()=>{location.href=BASE};
-  sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string')playSfx(d.k)});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
+  sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
   applyTV();await netStart();
   setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4)}},500)}
 const WIN={village:'Le village a gagné !',loups:'Les loups-garous ont gagné !',amoureux:'Les amoureux ont gagné !',flute:'Le joueur de flûte a gagné !',loup_blanc:'Le loup blanc a gagné !',ange:"L'ange a gagné !",personne:'Plus personne… le village est vide.'};
 function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':(['nuit','jour','vote'].includes(P.tv?.phase)?P.tv.phase:'nuit');
-  const prev=curPhase;$('#v-tv').className='view on ph-'+ph;
+  const prev=curPhase;$('#v-tv').className='view on ph-'+ph+(window.CHARS?.ok?' has3d':'');window.CHARS?.sync(P,ph);
   const players=P?.players||[];
   $('#phKick').textContent=ph==='lobby'?'g4rou · ce soir au village':ph==='fin'?'g4rou · le récit s’achève':'g4rou · la veillée';
   if(ph==='lobby'){$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
