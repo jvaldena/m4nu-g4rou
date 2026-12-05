@@ -238,3 +238,5 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .has3d #chips .chip{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:3px 10px;font-size:clamp(14px,1.15vw,19px)}
 .has3d #chips .kick{text-align:left;margin:8px 0 2px}
 .ph-jour #chips .kick,.ph-fin #chips .kick{color:#1b1813;text-shadow:none}
+#sounds select{background:transparent;border-color:var(--pink);color:var(--pink);font-size:13px;min-height:36px;padding:4px}
+#sounds .note{color:var(--pmut)}

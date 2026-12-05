@@ -57,11 +57,24 @@ function buildScene(){let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
   $('#village').innerHTML=v}
 function homeArt(){let r=3;const rnd=()=>(r=(r*9301+49297)%233280)/233280,g=$('#homePines');if(!g)return;let f='';for(let i=0;i<34;i++){const s=.35+rnd()*.4,x=i*27-10+rnd()*8;if(x>700&&x<820)continue;f+=`<use href="#pine" x="${x|0}" y="${(118-140*s)|0}" width="${60*s|0}" height="${140*s|0}"/>`}
   f+='<path d="M380 118v-34l22-18 22 18v34zM440 118v-24l16-13 16 13v24z"/><rect x="396" y="92" width="10" height="10" fill="#e7b24a"/>';g.innerHTML=f}
-function say(text){if(!AUD.voice||!text)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* voix du conteur : on choisit la voix française la plus naturelle du navigateur (voix « Natural » d'Edge, Google, Thomas sur Mac…),
+   plus grave et plus lente, phrase par phrase avec des silences, comme un conteur au coin du feu. Réglable dans « Mes sons ». */
+function frVoices(){try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){return []}}
+function voiceScore(v){const n=v.name;let s=0;if(/natural|neural|online|premium|enhanced|amélioré/i.test(n))s+=8;if(/google/i.test(n))s+=4;
+  if(/henri|thomas|paul|r[ée]my|daniel|jacques|antoine|gilles|nicolas|fabrice|claude|alain/i.test(n))s+=3;if(/fr-FR/i.test(v.lang))s+=1;if(/compact|espeak|robot/i.test(n))s-=6;if(v.localService===false)s+=1;return s}
+function bestVoice(){const vs=frVoices(),want=LS.get('voice',null);return vs.find(v=>v.name===want)||vs.sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||null}
+function say(text,force){if((!AUD.voice&&!force)||!text)return;try{speechSynthesis.cancel();const v=bestVoice();const natural=v&&/natural|neural|online|premium|enhanced/i.test(v.name);
+  const parts=String(text).replace(/\s+/g,' ').split(/(?<=[.!?…:])\s+/).filter(Boolean);
+  const tok=sayTok=(sayTok||0)+1;const next=i=>{if(i>=parts.length||tok!==sayTok)return;const u=new SpeechSynthesisUtterance(parts[i]);u.lang=v?.lang||'fr-FR';if(v)u.voice=v;
+    u.rate=natural?.86:.82;u.pitch=natural?.9:.72;u.onend=()=>setTimeout(()=>next(i+1),420);speechSynthesis.speak(u)};next(0)}catch(e){}}
+let sayTok=0;
+function renderVoices(){const sel=$('#voiceSel');if(!sel)return;const vs=frVoices().sort((a,b)=>voiceScore(b)-voiceScore(a)),cur=bestVoice();
+  sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}"${cur&&v.name===cur.name?' selected':''}>${esc(v.name)}</option>`).join(''):'<option>Aucune voix française sur cet appareil</option>'}
+try{speechSynthesis.onvoiceschanged=renderVoices}catch(e){}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
 async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv'));LS.set('last',link('tv'));
   $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#gameCode').textContent=NET.gid;
-  $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
+  $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
   const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#v-tv').requestFullscreen?.().catch(()=>{})}catch(e){}};
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV()};
   $('#btnQuit').onclick=()=>{location.href=BASE};
