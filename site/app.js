@@ -79,7 +79,7 @@ function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':
   const mp=ph==='fin'?'jour':ph;if(mp!==prev){curPhase=mp;if(A){const t=A.C.currentTime+.3;if(mp==='nuit')howl(t,380,.8);if(mp==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(mp==='vote')bell(t,130.8,.35,5)}}
   $('#phTitle').textContent=ph==='fin'?'Fin de la partie':(ph==='nuit'?'Nuit ':ph==='jour'?'Jour ':'Vote · jour ')+(+tv.round||1);
   $('#phSub').textContent=ph==='fin'?(WIN[P.winner]||''):ph==='nuit'?"Le village s'endort…":ph==='jour'?'Le village se réveille':(tv.sub||'Le village délibère');
-  $('#chips').innerHTML=players.map(p=>`<span class="chip${p.alive?'':' dead'}"><span class="n">${esc(p.name)}</span>${p.role&&!p.alive?`<small>${esc(R[p.role]?.name||'')}</small>`:''}</span>`).join('');
+  {const al=players.filter(p=>p.alive),dd=players.filter(p=>!p.alive);$('#chips').innerHTML=`<p class="kick">En jeu · ${al.length}</p>`+al.map(p=>`<span class="chip"><span class="n">${esc(p.name)}</span></span>`).join('')+(dd.length?`<p class="kick">Morts · ${dd.length}</p>`+dd.map(p=>`<span class="chip dead"><span class="n">${esc(p.name)}</span>${p.role?`<small>${esc(R[p.role]?.name||'')}</small>`:''}</span>`).join(''):'')}
   tvEnd=tv.timerLeft>0?Date.now()+tv.timerLeft:0;applyVolume();setMusic();
   if(ph==='fin'){showEnd();return}
   const a=tv.ann;if(!a){hideAnn();return}if(a.id===lastAnn)return;lastAnn=a.id;
