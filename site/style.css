@@ -242,3 +242,10 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 #sounds .note{color:var(--pmut)}
 .home footer .m4nuLogo{display:block;padding:10px 0}
 .home footer .m4nuLogo img{height:36px;width:auto;display:block;mix-blend-mode:multiply}
+.home .how{margin:34px 6px 0;color:var(--pink);max-width:70ch}
+.home .how h2{font:800 clamp(24px,2.6vw,30px)/1.15 var(--serif);margin:28px 0 10px}
+.home .how h2:first-child{margin-top:0}
+.home .how ol{margin:0;padding-left:1.3em;display:grid;gap:10px}
+.home .how li{color:var(--pmut)}.home .how li::marker{font:800 1em var(--serif);color:var(--blood)}
+.home .how li b{color:var(--pink)}
+.home .how p{color:var(--pmut);margin:0 0 10px}

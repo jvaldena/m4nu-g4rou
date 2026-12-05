@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,800;1,600&family=Alegreya+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:#ece3cd;color:#1b1813;font-family:'Alegreya Sans',sans-serif;position:relative}
+.frame{position:absolute;inset:26px;border:3px solid #1b1813;outline:1.5px solid #1b1813;outline-offset:7px}
+.in{position:absolute;left:84px;top:78px;right:84px}
+.kick{font:800 22px/1 'Alegreya Sans';letter-spacing:.16em;text-transform:uppercase;color:#a3271c}
+h1{margin:22px 0 0;font:800 172px/.86 'Alegreya',serif;display:flex;align-items:center;gap:34px;letter-spacing:-.01em}
+h1 img{height:.78em}
+h1 i{font-style:normal;color:#c8432f}
+.tag{font:italic 600 44px/1.15 'Alegreya',serif;margin:26px 0 0;color:#3a342a}
+.sub{font:700 27px/1.3 'Alegreya Sans';color:#5d5546;margin-top:18px}
+svg{position:absolute;left:30px;right:30px;bottom:30px;width:1140px;height:150px}
+</style></head><body>
+<div class="frame"></div>
+<div class="in">
+ <div class="kick">Le compagnon du meneur de Loup-Garou</div>
+ <h1><img src="../site/brand/m4nu-g4rou-symbole.png" alt=""><span>g<i>4</i>rou</span></h1>
+ <div class="tag">La veillée des loups commence à la tombée de la nuit.</div>
+ <div class="sub">Écran d'ambiance · télécommande du meneur · rôles secrets par QR code</div>
+</div>
+<svg viewBox="0 0 1140 150" fill="#1b1813" preserveAspectRatio="none"><g id="p"></g><rect y="146" width="1140" height="4"/></svg>
+<script>
+const g=document.getElementById('p');let h='';let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+for(let x=520;x<1140;x+=14+r()*16){const H=60+r()*80,W=H*.42,y=148-H;if(x>930&&x<1010)continue;
+h+=`<polygon points="${x},${y} ${x+W/2},${148} ${x-W/2},${148}"/>`;}
+h+='<circle cx="975" cy="52" r="30"/><circle cx="989" cy="44" r="26" fill="#ece3cd"/>';
+g.innerHTML=h;
+</script></body></html>
