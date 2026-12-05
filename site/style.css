@@ -240,3 +240,5 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .ph-jour #chips .kick,.ph-fin #chips .kick{color:#1b1813;text-shadow:none}
 #sounds select{background:transparent;border-color:var(--pink);color:var(--pink);font-size:13px;min-height:36px;padding:4px}
 #sounds .note{color:var(--pmut)}
+.home footer .m4nuLogo{display:block;padding:10px 0}
+.home footer .m4nuLogo img{height:36px;width:auto;display:block;mix-blend-mode:multiply}
