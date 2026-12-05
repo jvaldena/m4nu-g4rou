@@ -212,9 +212,12 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ph-lobby #phSub{display:none}
 .lockup{display:flex;align-items:center;gap:.28em;flex-wrap:wrap}
-.lockup .sym{height:.72em;width:auto;flex:none}
-.wordmark .m{font-weight:500;opacity:.85}
-.home h1.lockup{font-size:clamp(52px,10vw,120px)}
 .gateMark{justify-content:center;font-size:34px;margin:0 0 18px}
-.gmHead h1 .sym{height:.8em}
-.home h1.lockup .sym{height:.58em}
+
+.lockup .logo{height:auto;flex:none;align-self:center}
+.lockup .wordmark{padding-left:.3em;border-left:2px solid currentColor;line-height:.9}
+.home h1.lockup{font-size:clamp(56px,9vw,104px);gap:.3em}
+.home h1.lockup .logo{width:clamp(150px,22vw,250px)}
+.pl h1.lockup .logo{width:120px}.pl h1.lockup{gap:12px}
+.gmHead h1.lockup{gap:10px}.gmHead h1 .logo{width:120px}
+@media(max-width:560px){.home h1.lockup{flex-direction:column;align-items:flex-start;gap:14px}.home h1.lockup .logo{width:150px;align-self:flex-start}.home h1.lockup .wordmark{border:0;padding:0}}
