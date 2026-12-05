@@ -37,7 +37,7 @@ function setNet(up,msg){NET.up=up;const txt=msg||(up?'Synchro active':'Reconnexi
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function newGame(r){NET.gid=rid(6);NET.key=b64u.enc(crypto.getRandomValues(new Uint8Array(16)));NET.b=null;return r}
 async function boot(){const h=HP();
-  if(!h.get('g')){show('v-home');const last=LS.get('last',null);if(last)$('#resume').innerHTML=`Partie en cours : <a href="${esc(last)}" style="color:var(--gold)">reprendre</a>`;return}
+  if(!h.get('g')){show('v-home');homeArt();const last=LS.get('last',null);if(last)$('#resume').innerHTML=`Partie en cours : <a href="${esc(last)}" style="color:var(--gold)">reprendre</a>`;return}
   NET.gid=h.get('g');NET.key=h.get('k');NET.b=h.get('b')!=null&&h.get('b')!==''?+h.get('b'):null;const r=h.get('r');
   if(r==='tv')return startTV();if(r==='gm')return startGM();return startPlayer()}
 $('#newTv').onclick=async()=>{newGame();show('v-tv');setNet(false,'Recherche du serveur…');await netStart();location.hash=new URL(link('tv')).hash;LS.set('last',link('tv'));};
@@ -47,7 +47,7 @@ addEventListener('hashchange',()=>location.reload());
 /* ===================== ÉCRAN ===================== */
 let P=null,joins={},lastAnn=null,tvEnd=0,annTimer=0;
 function buildScene(){let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
-  $('#stars').innerHTML=Array.from({length:140},()=>`<circle cx="${(rnd()*1600)|0}" cy="${(rnd()*480)|0}" r="${(rnd()*1.6+.4).toFixed(1)}" fill="#fff" opacity="${(rnd()*.7+.3).toFixed(2)}"/>`).join('');
+  $('#stars').innerHTML=Array.from({length:90},()=>{const x=(rnd()*1600)|0,y=(rnd()*470)|0,k=(rnd()*4+2)|0;return `<path d="M${x-k} ${y}h${2*k}M${x} ${y-k}v${2*k}" opacity="${(rnd()*.6+.4).toFixed(2)}"/>`}).join('');
   let f='';for(let i=0;i<46;i++){const x=i*36-20+rnd()*18,s=.7+rnd()*.7;f+=`<use href="#pine" x="${x|0}" y="${(560-130*s+rnd()*30)|0}" width="${60*s|0}" height="${140*s|0}"/>`}
   for(let i=0;i<26;i++){const x=rnd()*1600,s=1+rnd()*.8;f+=`<use href="#pine" x="${x|0}" y="${(620-140*s)|0}" width="${60*s|0}" height="${140*s|0}"/>`}$('#forest').innerHTML=f;
   $('#eyes').innerHTML=[[180,520],[610,540],[905,515],[1380,530],[1500,560]].map(([x,y])=>`<g class="eyes"><ellipse cx="${x}" cy="${y}" rx="5" ry="3"/><ellipse cx="${x+16}" cy="${y}" rx="5" ry="3"/></g>`).join('');
@@ -55,6 +55,8 @@ function buildScene(){let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
   let v=H.map(([x,y,s])=>{const w=110*s,h=70*s;return `<g><rect class="hs" x="${x}" y="${y-h}" width="${w}" height="${h}"/><polygon class="rf" points="${x-10},${y-h} ${x+w/2},${y-h-50*s} ${x+w+10},${y-h}"/><rect class="win" x="${x+w*.18}" y="${y-h*.7}" width="${w*.2}" height="${h*.28}"/><rect class="win" x="${x+w*.6}" y="${y-h*.7}" width="${w*.2}" height="${h*.28}"/></g>`}).join('');
   v+=`<g><rect class="hs" x="580" y="470" width="70" height="200"/><polygon class="rf" points="570,470 615,370 660,470"/><rect class="win" x="603" y="500" width="24" height="36" rx="12"/><rect class="rf" x="612" y="340" width="6" height="34"/><rect class="rf" x="602" y="350" width="26" height="6"/></g>`;
   $('#village').innerHTML=v}
+function homeArt(){let r=3;const rnd=()=>(r=(r*9301+49297)%233280)/233280,g=$('#homePines');if(!g)return;let f='';for(let i=0;i<34;i++){const s=.35+rnd()*.4,x=i*27-10+rnd()*8;if(x>700&&x<820)continue;f+=`<use href="#pine" x="${x|0}" y="${(118-140*s)|0}" width="${60*s|0}" height="${140*s|0}"/>`}
+  f+='<path d="M380 118v-34l22-18 22 18v34zM440 118v-24l16-13 16 13v24z"/><rect x="396" y="92" width="10" height="10" fill="#e7b24a"/>';g.innerHTML=f}
 function say(text){if(!AUD.voice||!text)return;try{const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
 async function startTV(){show('v-tv');buildScene();LS.set('last',link('tv'));
@@ -70,7 +72,8 @@ const WIN={village:'Le village a gagné !',loups:'Les loups-garous ont gagné !'
 function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':(['nuit','jour','vote'].includes(P.tv?.phase)?P.tv.phase:'nuit');
   const prev=curPhase;$('#v-tv').className='view on ph-'+ph;
   const players=P?.players||[];
-  if(ph==='lobby'){$('#phTitle').textContent='Veillée des Loups';$('#phSub').textContent='En attente des joueurs';
+  $('#phKick').textContent=ph==='lobby'?'g4rou · ce soir au village':ph==='fin'?'g4rou · le récit s’achève':'g4rou · la veillée';
+  if(ph==='lobby'){$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
     const names=players.length?players.map(p=>p.name):Object.values(joins);$('#lobbyCount').textContent=names.length;$('#lobbyList').innerHTML=names.map(n=>`<span class="chip">${esc(n)}</span>`).join('')||'<span class="note">Personne pour l’instant…</span>';hideAnn();curPhase='nuit';setMusic();return}
   const tv=P.tv||{};AUD.music=tv.music!==false;AUD.vol=+tv.vol||70;AUD.voice=tv.voice!==false;
   const mp=ph==='fin'?'jour':ph;if(mp!==prev){curPhase=mp;if(A){const t=A.C.currentTime+.3;if(mp==='nuit')howl(t,380,.8);if(mp==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(mp==='vote')bell(t,130.8,.35,5)}}
@@ -315,15 +318,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='manNa
 
 /* ===================== JOUEUR ===================== */
 let ME=null,PRIV=null,shown=false,hideT;
-const EMB={loups:'<svg class="emb" viewBox="0 0 100 100"><path d="M20 20 L35 42 L50 34 L65 42 L80 20 L78 58 Q50 92 22 58Z" fill="#d1495b"/><circle cx="38" cy="55" r="5" fill="#ffd23f"/><circle cx="62" cy="55" r="5" fill="#ffd23f"/></svg>',
- village:'<svg class="emb" viewBox="0 0 100 100"><path d="M15 50 L50 20 L85 50 V85 H15Z" fill="#5fa8d3"/><rect x="42" y="60" width="16" height="25" fill="#0d1830"/><rect x="24" y="55" width="12" height="12" fill="#ffcf6b"/><rect x="64" y="55" width="12" height="12" fill="#ffcf6b"/></svg>',
- solo:'<svg class="emb" viewBox="0 0 100 100"><path d="M50 10 L61 38 L90 40 L67 58 L75 88 L50 71 L25 88 L33 58 L10 40 L39 38Z" fill="#b388eb"/></svg>'};
+const EMB={loups:'<svg class="emb" viewBox="0 0 100 100" style="color:var(--wolf)"><path fill="currentColor" d="M18 12 L38 34 L50 30 L62 34 L82 12 L80 50 L70 70 L58 88 L50 92 L42 88 L30 70 L20 50Z"/><path d="M33 52 L44 56 L33 58Z M67 52 L56 56 L67 58Z" fill="#e7b24a" stroke="#1b1813" stroke-width="1.5"/><path d="M44 78 L50 84 L56 78" fill="none" stroke="#1b1813" stroke-width="3"/><path d="M26 24 L34 38 L30 40Z M74 24 L66 38 L70 40Z" fill="#1b1813" opacity=".55"/></svg>',
+ village:'<svg class="emb" viewBox="0 0 100 100" style="color:var(--vil)"><path fill="currentColor" d="M12 52 L50 18 L88 52 L80 52 L80 88 L20 88 L20 52Z"/><path d="M30 44 L50 26 L70 44" fill="none" stroke="#1b1813" stroke-width="2" stroke-dasharray="4 4"/><rect x="43" y="62" width="14" height="26" fill="#1b1813"/><rect x="27" y="58" width="10" height="10" fill="#e7b24a" stroke="#1b1813" stroke-width="2"/><rect x="63" y="58" width="10" height="10" fill="#e7b24a" stroke="#1b1813" stroke-width="2"/><rect x="66" y="22" width="7" height="16" fill="currentColor"/></svg>',
+ solo:'<svg class="emb" viewBox="0 0 100 100" style="color:var(--solo)"><path fill="currentColor" d="M60 12 A38 38 0 1 0 88 66 A30 30 0 1 1 60 12Z"/><path d="M70 30 l3 8 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="#e7b24a" stroke="#1b1813" stroke-width="1.5"/></svg>'};
+const BACK='<svg class="back" viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="30" stroke-dasharray="3 5"/><path d="M50 22 A28 28 0 1 0 74 64 A22 22 0 1 1 50 22Z" fill="currentColor"/></svg>';
 async function startPlayer(){show('v-pl');ME=LS.get('me_'+NET.gid,null);renderPl();
   await netStart();if(ME){sub('p/'+ME.pid,d=>{PRIV=d;renderPl()});pub('j/'+ME.pid,{pid:ME.pid,name:ME.name},true)}
   sub('pub',d=>{P=d;renderPl()})}
 function renderPl(){const m=$('#plMain');
-  if(!ME){m.innerHTML=`<h1>Veillée des Loups</h1><p class="sub">Partie ${esc(NET.gid)}. Entre ton prénom pour rejoindre le village.</p>
-    <input type="text" id="plName" maxlength="24" placeholder="Ton prénom" autocomplete="given-name" aria-label="Ton prénom"><button class="gold" id="plJoin" style="min-height:56px;font-size:18px">Rejoindre</button><p class="note" id="plNet"></p>`;
+  if(!ME){m.innerHTML=`<p class="kick" style="color:var(--gold)">La veillée des loups</p><h1 class="wordmark">g<i>4</i>rou</h1><p class="sub">Partie ${esc(NET.gid)}. Entre ton prénom pour rejoindre le village.</p>
+    <input type="text" id="plName" maxlength="24" placeholder="Ton prénom" autocomplete="given-name" aria-label="Ton prénom"><button class="gold" id="plJoin" style="min-height:56px;font-size:18px">Rejoindre</button><p class="note" id="plNet"></p><div class="plFoot"><img src="brand/m4nu-dark.svg" alt="m4nu" width="120" height="35"></div>`;
     $('#plJoin').onclick=joinGame;$('#plName').onkeydown=e=>{if(e.key==='Enter')joinGame()};return}
   const inGame=P&&P.players?.some(p=>p.id===ME.pid);const meP=P?.players?.find(p=>p.id===ME.pid);
   let body=`<div><h1>${esc(ME.name)}</h1><p class="sub" id="plNet"></p></div>`;
@@ -331,8 +335,8 @@ function renderPl(){const m=$('#plMain');
     ${P?.players?.length?`<p class="note">${P.players.length} joueur${P.players.length>1?'s':''} : ${P.players.map(p=>esc(p.name)).join(', ')}</p>`:''}<button id="plRename">Changer de prénom</button>`}
   else{const r=R[PRIV.role]||{name:PRIV.role,desc:''},team=PRIV.team||r.team;const dead=meP&&!meP.alive;
     body+=`<div class="status ${dead?'dead':''}">${P.phase==='end'?esc(WIN[P.winner]||'Partie terminée'):dead?'Tu es mort. Reste silencieux et profite du spectacle.':'Tu es en vie. Garde ton rôle secret !'}</div>
-    <div class="roleCard ${shown?'shown '+team:''}" id="card" role="button" tabindex="0" aria-label="Afficher ou masquer mon rôle">${shown?`${EMB[team]||''}<p class="rname">${esc(r.name)}</p><p class="rdesc">${esc(r.desc)}</p>${(PRIV.extra||[]).map(x=>`<p class="extra">${esc(x)}</p>`).join('')}<p class="note">Touche pour cacher</p>`:'<p class="rname">Ton rôle</p><p class="rdesc">Touche la carte pour la retourner, à l’abri des regards.</p>'}</div>`}
-  m.innerHTML=body;const c=$('#card');if(c){c.onclick=()=>{shown=!shown;clearTimeout(hideT);if(shown)hideT=setTimeout(()=>{shown=false;renderPl()},12000);renderPl()}}
+    <div class="roleCard ${shown?'shown '+team:''}" id="card" role="button" tabindex="0" aria-label="Afficher ou masquer mon rôle">${shown?`${EMB[team]||''}<p class="rname">${esc(r.name)}</p><p class="rdesc">${esc(r.desc)}</p>${(PRIV.extra||[]).map(x=>`<p class="extra">${esc(x)}</p>`).join('')}<p class="note">Touche pour cacher</p>`:`${BACK}<p class="rname">Ton rôle</p><p class="rdesc">Touche la carte pour la retourner, à l’abri des regards.</p>`}</div>`}
+  m.innerHTML=body+'<div class="plFoot"><img src="brand/m4nu-dark.svg" alt="m4nu" width="120" height="35"></div>';const c=$('#card');if(c){c.onclick=()=>{shown=!shown;clearTimeout(hideT);if(shown)hideT=setTimeout(()=>{shown=false;renderPl()},12000);renderPl()}}
   const rn=$('#plRename');if(rn)rn.onclick=()=>{ME=null;LS.del('me_'+NET.gid);renderPl()};setNet(NET.up)}
 function joinGame(){const v=$('#plName').value.trim().slice(0,24);if(!v){$('#plName').focus();return}const old=LS.get('me_'+NET.gid,null);ME={pid:old?.pid||('p'+rid(10).toLowerCase()),name:v};LS.set('me_'+NET.gid,ME);
   sub('p/'+ME.pid,d=>{PRIV=d;renderPl()});pub('j/'+ME.pid,{pid:ME.pid,name:ME.name},true);renderPl()}
