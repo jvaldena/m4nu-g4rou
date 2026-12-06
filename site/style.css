@@ -240,8 +240,11 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .ph-jour #chips .kick,.ph-fin #chips .kick{color:#1b1813;text-shadow:none}
 #sounds select{background:transparent;border-color:var(--pink);color:var(--pink);font-size:13px;min-height:36px;padding:4px}
 #sounds .note{color:var(--pmut)}
-.home footer .m4nuLogo{display:block;padding:10px 0}
-.home footer .m4nuLogo img{height:36px;width:auto;display:block;mix-blend-mode:multiply}
+/* Signature « une app [symbole] m4nu », identique dans toutes les apps m4nu (référence : d4rts / s4nta). */
+.home footer .byM4nu{display:inline-flex;align-items:center;gap:8px;padding:10px 0;font-size:14px;color:var(--pmut);text-decoration:none;transition:color .15s}
+.home footer .byM4nu:hover{color:var(--pink)}
+.home footer .byM4nu img{height:16px;width:auto;display:block;opacity:.9}
+.home footer .byM4nu b{font-weight:600}
 .home .how{margin:34px 6px 0;color:var(--pink);max-width:70ch}
 .home .how h2{font:800 clamp(24px,2.6vw,30px)/1.15 var(--serif);margin:28px 0 10px}
 .home .how h2:first-child{margin-top:0}
