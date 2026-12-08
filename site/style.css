@@ -252,3 +252,13 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .home .how li{color:var(--pmut)}.home .how li::marker{font:800 1em var(--serif);color:var(--blood)}
 .home .how li b{color:var(--pink)}
 .home .how p{color:var(--pmut);margin:0 0 10px}
+
+/* barre de progression de la voix du conteur (télécommande) */
+.vxbar:empty{display:none}
+.vxbar{margin:12px 0 4px}
+.vxl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin-bottom:6px}
+.vxl button{min-height:34px;padding:4px 10px;font-size:13px}
+.vxp{height:8px;border:1px solid currentColor;color:var(--gold);border-radius:2px;overflow:hidden}
+.vxp i{display:block;height:100%;background:currentColor;transition:width .4s linear}
+.vxp.wait i{width:30%!important;animation:vxw 1.2s ease-in-out infinite alternate}
+@keyframes vxw{from{margin-left:0}to{margin-left:70%}}

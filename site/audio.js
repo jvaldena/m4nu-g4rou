@@ -79,13 +79,18 @@ function vxHas(url){if(!(url in VX.cache))VX.cache[url]=fetch(url,{method:'HEAD'
 async function vxFiles(p){const c=[p,1,2,3,4,5,6].map(i=>'voix/'+(i===p?p:p+'-'+i)+'.mp3');const ok=await Promise.all(c.map(vxHas));return c.filter((_,i)=>ok[i])}
 async function vxPick(item){const ps=[].concat(item);let all=[];for(const p of ps)all=all.concat(await vxFiles(p));if(!all.length)return null;
   const key=ps.join('|'),pool=all.length>1?all.filter(f=>f!==VX.last[key]):all,f=pool[Math.random()*pool.length|0];VX.last[key]=f;return f}
-function vxPlay(f){return new Promise(res=>{const a=new Audio(f);VX.cur=a;a.volume=Math.min(1,(AUD.vol||70)/100);const end=()=>{VX.cur=null;res()};a.onended=end;a.onerror=end;a.onpause=end;a.play().catch(end)})}
-function voix(items,repli,delai){if(AUD.voice===false)return;VX.q.push({items:[].concat(items||[]).filter(Boolean),repli,delai:delai||0});if(VX.q.length>4)VX.q.splice(0,VX.q.length-4);if(!VX.busy)vxRun()}
+/* avancement de la voix, envoyé à la télécommande (window.onVx) pour bloquer « Suivant » tant que le conteur parle */
+let vxRepT=0;function vxReport(o,force){VX.st=Object.assign(VX.st||{},o);const n=Date.now();if(!force&&n-vxRepT<700)return;vxRepT=n;window.onVx?.(Object.assign({},VX.st))}
+setInterval(()=>{if(VX.busy)vxReport({},true)},1500);
+function vxPlay(f){return new Promise(res=>{const a=new Audio(f);VX.cur=a;a.volume=Math.min(1,(AUD.vol||70)/100);
+  a.onloadedmetadata=()=>vxReport({busy:true,t:0,d:isFinite(a.duration)?a.duration:0},true);a.ontimeupdate=()=>vxReport({busy:true,t:a.currentTime,d:isFinite(a.duration)?a.duration:0});
+  const end=()=>{VX.cur=null;res()};a.onended=end;a.onerror=end;a.onpause=end;a.play().catch(end)})}
+function voix(items,repli,delai){if(AUD.voice===false)return;VX.q.push({items:[].concat(items||[]).filter(Boolean),repli,delai:delai||0,si:typeof P!=='undefined'?P?.tv?.si:undefined});if(VX.q.length>4)VX.q.splice(0,VX.q.length-4);if(!VX.busy)vxRun()}
 async function vxRun(){VX.busy=true;
-  while(VX.q.length){const j=VX.q.shift();await vxSleep(Math.max(j.delai,350));let n=0;
-    for(const it of j.items){const f=await vxPick(it);if(f&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();window.VX_LOG?.push(f);await vxPlay(f);n++}}
-    if(!n&&j.repli&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();await new Promise(r=>say(j.repli,false,r))}}
-  VX.busy=false;voixOn=false;setMusic()}
+  while(VX.q.length){const j=VX.q.shift();vxReport({busy:true,si:j.si,t:0,d:0},true);await vxSleep(Math.max(j.delai,350));let n=0;
+    for(const it of j.items){const f=await vxPick(it);if(f&&AUD.voice!==false){if(n)await vxSleep(1200);await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);window.VX_LOG?.push(f);await vxPlay(f);n++}}
+    if(!n&&j.repli&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);await new Promise(r=>say(j.repli,false,r))}}
+  VX.busy=false;voixOn=false;setMusic();vxReport({busy:false,t:0,d:0},true)}
 const vxSleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* le conteur laisse finir hurlements, glas, tonnerre… (350 ms de marge : le bruitage arrive parfois juste après l'étape) */
 async function vxWaitSfx(){if(Date.now()<sfxUntil&&voixOn){voixOn=false;setMusic()}for(let i=0;i<40&&Date.now()<sfxUntil;i++)await vxSleep(Math.min(1000,sfxUntil-Date.now()+250))}
