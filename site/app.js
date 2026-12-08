@@ -225,7 +225,7 @@ const STEPS={
  sorciere:{title:()=>'La sorcière',read:()=>"Sorcière, réveille-toi. Voici la victime de cette nuit (montre-la du doigt). Veux-tu utiliser ta potion de vie pour la sauver ? … Veux-tu utiliser ta potion de mort ? … Sorcière, rendors-toi.",
    help:()=>{const v=G.nd.wolf&&!G.nd.infect?nm(G.nd.wolf):null;return (v?`Victime des loups : ${v}. `:'Pas de victime à montrer cette nuit. ')+(G.pot.life?'Potion de vie disponible. ':'Potion de vie déjà utilisée. ')+(G.pot.death?'Potion de mort disponible.':'Potion de mort déjà utilisée.')+(!G.pot.life&&!G.pot.death?' Elle n’a plus rien : appelle-la quand même pour ne rien trahir.':'')},
    toggle:()=>G.pot.life&&G.nd.wolf&&!G.nd.infect?`Sauver ${nm(G.nd.wolf)} (potion de vie)`:null,
-   pick:()=>G.pot.death?pick(1,aliveIds(aliveR('sorciere').map(p=>p.id)),{opt:'Pas de poison',label:'Empoisonner :'}):null,
+   pick:()=>G.pot.death?pick(1,aliveIds(aliveR('sorciere').map(p=>p.id)),{opt:'Pas de poison',label:'Potion de mort (facultatif) :',free:true}):null,
    done(){if(tmp.toggle){G.nd.saved=true;G.pot.life=false;log(`La sorcière sauve ${nm(G.nd.wolf)}`)}if(sel[0]){G.nd.poison=sel[0];G.pot.death=false;log(`La sorcière empoisonne ${nm(sel[0])}`)}}},
  joueur_flute:{title:()=>'Le joueur de flûte',read:()=>"Joueur de flûte, réveille-toi. Désigne deux joueurs que tu veux charmer. … Rendors-toi.",pick:()=>{const ex=[...G.enchanted,...aliveR('joueur_flute').map(p=>p.id)];const f=aliveIds(ex);return f.length?pick(Math.min(2,f.length),f):null},
    done(){if(!sel.length)return;G.enchanted.push(...sel);sel.forEach(i=>sendPriv(byId(i)));insertAfter([{k:'charmes'}])}},
@@ -302,10 +302,10 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
   const remain=G.queue.slice(G.qi).filter(x=>!STEPS[x.k].skip?.(x));const doneN=G.queue.slice(0,G.qi).length;
   const kicker=G.phase==='end'?'Partie terminée':s.k==='intro'?'Avant la première nuit':isNight?`Nuit ${G.night}`:`Jour ${G.night}`;
   const who=d.who?d.who(s):(holders(s.k).length&&s.k!=='chasseur'?roleWho(s.k):'');
-  const canNext=d.choice?!!tmp.choice:pk?(sel.length===pk.n||(!!pk.opt&&!!tmp.none)):true;
+  const canNext=d.choice?!!tmp.choice:pk?(pk.free||sel.length===pk.n||(!!pk.opt&&!!tmp.none)):true;
   let input='';
   if(tg)input+=`<label class="ck"><input type="checkbox" id="tgl" ${tmp.toggle?'checked':''}> ${esc(tg)}</label>`;
-  if(pk)input+=`${pk.label?`<p class="help">${esc(pk.label)}</p>`:''}<div class="picks">${pk.from.map(id=>{const p=byId(id);return `<button data-pk="${esc(id)}" class="${sel.includes(id)?'sel':''}">${esc(p.name)}<small>${esc(R[p.role]?.name||'')}</small></button>`}).join('')}${pk.opt?`<button data-pk="" class="${tmp.none?'sel':''}">${esc(pk.opt)}</button>`:''}</div>`;
+  if(pk)input+=`${pk.label?`<p class="help">${esc(pk.label)}</p>`:''}<div class="picks">${pk.from.map(id=>{const p=byId(id);return `<button data-pk="${esc(id)}" class="${sel.includes(id)?'sel':''}">${esc(p.name)}<small>${esc(R[p.role]?.name||'')}</small></button>`}).join('')}${pk.opt?`<button data-pk="" class="${tmp.none||(pk.free&&!sel.length)?'sel':''}">${esc(pk.opt)}</button>`:''}</div>`;
   if(d.choice)input+=`<div class="grid2">${d.choice.map(([v,l])=>`<button data-ch="${v}" class="${tmp.choice===v?'on gold':''}">${esc(l)}</button>`).join('')}</div>`;
   if(d.timer)input+=timerBtns();
   return `<div class="sec step"><p class="kicker">${esc(kicker)}</p><div class="prog">${G.queue.slice(Math.max(0,G.qi-6),G.qi+8).map((x,i)=>`<i class="${i+Math.max(0,G.qi-6)<=G.qi?'done':''}"></i>`).join('')}</div>
