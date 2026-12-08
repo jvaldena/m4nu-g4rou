@@ -1,6 +1,6 @@
 /* Moteur audio (synthèse Web Audio) + sons personnalisés. Globals partagés avec app.js. */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-var AUD={music:true,vol:70},annOn=false;
+var AUD={music:true,vol:70,lobby:false},annOn=false,windG=null; // windG : souffle du vent de nuit, coupé dans le lobby
 // --- audio engine (synthèse Web Audio, aucune dépendance) ---
 let A=null;const custom={};
 function initAudio(){if(A)return;const C=new (window.AudioContext||window.webkitAudioContext)();
@@ -12,7 +12,7 @@ function initAudio(){if(A)return;const C=new (window.AudioContext||window.webkit
   const osc=(type,f)=>{const o=C.createOscillator();o.type=type;o.frequency.value=f;o.start();return o};
   const G={},SG={};for(const p of ['nuit','jour','vote']){G[p]=C.createGain();G[p].gain.value=0;G[p].connect(music);SG[p]=C.createGain();SG[p].connect(G[p])}
   // nuit: vent + bourdon + grillons
-  {const n=noise(),bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;const l=osc('sine',.07),lg=C.createGain();lg.gain.value=260;l.connect(lg);lg.connect(bp.frequency);const g=C.createGain();g.gain.value=.32;n.connect(bp);bp.connect(g);g.connect(SG.nuit);
+  {const n=noise(),bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;const l=osc('sine',.07),lg=C.createGain();lg.gain.value=260;l.connect(lg);lg.connect(bp.frequency);const g=C.createGain();g.gain.value=.32;n.connect(bp);bp.connect(g);g.connect(SG.nuit);windG=g;
    const dg=C.createGain();dg.gain.value=.05;osc('sine',55).connect(dg);osc('sine',82.4).connect(dg);dg.connect(SG.nuit);}
   // jour: brise + accord doux
   {const n=noise(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;const g=C.createGain();g.gain.value=.07;n.connect(lp);lp.connect(g);g.connect(SG.jour);
@@ -46,7 +46,7 @@ function playSfx(k){if(!A)return;const t=A.C.currentTime+.05;
   if(k==='carillon'){[1046.5,1318.5,1568,2093].forEach((f,i)=>bell(t+i*.32,f,.12,3))}}
 function applyVolume(){if(!A)return;A.master.gain.setTargetAtTime(AUD.vol/100,A.C.currentTime,.2);Object.values(custom.el||{}).forEach(a=>a.volume=1)}
 var curPhase='nuit';
-function setMusic(){if(!A)return;const t=A.C.currentTime;for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn||voixOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
+function setMusic(){if(!A)return;const t=A.C.currentTime;if(windG)windG.gain.setTargetAtTime(AUD.lobby?0:.32,t,1.5);for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn||voixOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
   const el=custom.el?.[p];if(el){if(target>0)el.play().catch(()=>{});else setTimeout(()=>{if(curPhase!==p||!AUD.music)el.pause()},4000)}}}
 
 // --- sons personnalisés (IndexedDB) ---
