@@ -103,7 +103,7 @@ function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':
   const prev=curPhase;$('#v-tv').className='view on ph-'+ph+(window.CHARS?.ok?' has3d':'');window.CHARS?.sync(P,ph);
   const players=P?.players||[];
   $('#phKick').textContent=ph==='lobby'?'g4rou · ce soir au village':ph==='fin'?'g4rou · le récit s’achève':'g4rou · la veillée';
-  if(ph==='lobby'){vxLast=null;$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
+  AUD.lobby=ph==='lobby';if(ph==='lobby'){vxLast=null;$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
     const names=players.length?players.map(p=>p.name):Object.values(joins);$('#lobbyCount').textContent=names.length;$('#lobbyList').innerHTML=names.map(n=>`<span class="chip">${esc(n)}</span>`).join('')||'<span class="note">Personne pour l’instant…</span>';hideAnn();curPhase='nuit';setMusic();return}
   const tv=P.tv||{};AUD.music=tv.music!==false;AUD.vol=+tv.vol||70;AUD.voice=tv.voice!==false;
   const mp=ph==='fin'?'jour':ph;if(mp!==prev){curPhase=mp;if(A){const t=A.C.currentTime+.3;if(mp==='nuit')howl(t,380,.8);if(mp==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(mp==='vote')bell(t,130.8,.35,5)}}
