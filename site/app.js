@@ -79,7 +79,7 @@ async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv')
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV();if(!P||P.phase==='lobby')voix(['lobby-accueil'],null,1500)};
   setInterval(()=>{if(A&&(!P||P.phase==='lobby')&&!VX.busy)voix([['lobby-accueil','lobby-attente']])},150000);
   $('#btnQuit').onclick=()=>{location.href=BASE};
-  sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
+  window.onVx=st=>pub('vx',st);sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
   applyTV();await netStart();
   setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4);if(tvPrevL>0)voix(['jour-minuteur-fin'],'Le temps est écoulé !')}
     if(tvPrevL>60&&l<=60&&l>30)voix(['jour-minuteur-1min'],'Plus qu’une minute !');if(tvPrevL>30&&l<=30&&l>0)voix(['jour-minuteur-30s'],'Trente secondes !');tvPrevL=l},500)}
@@ -255,7 +255,13 @@ function grogne(){const m=aliveR('montreur')[0];return !!m&&neighbors(m).some(is
 function previewDawn(){const snap=JSON.stringify(G);const sp=sendPriv;sendPriv=()=>{};try{applyDawn();return G.batch.map(nm)}finally{G=JSON.parse(snap);sendPriv=sp}}
 function cur(){return G.queue[G.qi]}
 function enterStep(){let s=cur();while(s&&STEPS[s.k]?.skip?.(s)){G.qi++;s=cur()}if(s&&STEPS[s.k].enter)STEPS[s.k].enter(s);sel=[];tmp={};save();renderGM()}
-function nextStep(){const s=cur(),d=STEPS[s.k];hist.push(JSON.stringify(G));if(hist.length>40)hist.shift();
+/* voix du conteur sur l'écran TV : « Suivant » attend la fin de la réplique de l'étape en cours (barre de progression) */
+let VXS=null,vxHold=0,vxSkip=-1,gmCanNext=true;
+function vxBlock(){if(!G||G.phase!=='game'||vxSkip===G.qi)return false;const n=Date.now();if(n<vxHold)return true;return !!(VXS&&VXS.busy&&VXS.si===G.qi&&n-VXS.at<4000)}
+function updVx(){const b=$('#vxBar');if(!b)return;const on=vxBlock(),nx=$('#next');if(nx)nx.disabled=!(gmCanNext&&!on);
+  if(!on){b.innerHTML='';return}const st=VXS||{},d=+st.d||0,t=Math.min(d,+st.t||0),pc=d?Math.round(t/d*100):0;
+  b.innerHTML=`<div class="vxl"><span>${d?`Le conteur parle… ${Math.ceil(d-t)} s`:'Le conteur va parler…'}</span><button data-vxskip="1">Ne pas attendre</button></div><div class="vxp${d?'':' wait'}"><i style="width:${pc}%"></i></div>`}
+function nextStep(){if(VXS&&Date.now()-VXS.at<600000)vxHold=Date.now()+1500;const s=cur(),d=STEPS[s.k];hist.push(JSON.stringify(G));if(hist.length>40)hist.shift();
   if(d.done)d.done(tmp.choice,s);if(G.queue[G.qi]===s||true)G.qi++;sendAllPriv();enterStep()}
 function prevStep(){if(!hist.length)return;G=JSON.parse(hist.pop());sel=[];tmp={};sendAllPriv();save();renderGM()}
 
@@ -274,6 +280,7 @@ function resetGame(){const keep=G.players.map((p,i)=>({id:p.id,name:p.name,seat:
 
 /* ===================== MENEUR : INTERFACE ===================== */
 async function startGM(){show('v-gm');LS.set('last',link('gm'));G=LS.get('gm_'+NET.gid,null)||freshGame();AUD.voice=true;
+  sub('vx',d=>{if(d&&typeof d==='object'){VXS=Object.assign(d,{at:Date.now()});updVx()}});setInterval(updVx,400);
   sub('j/+',(d,s)=>{const pid=s.slice(2);if(!d||!d.name)return;const name=String(d.name).trim().slice(0,24);let p=byId(pid);
     if(p){if(p.name!==name){p.name=name;save();renderGM()}return}
     if(G.phase!=='lobby'){return}
@@ -302,7 +309,7 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
   const remain=G.queue.slice(G.qi).filter(x=>!STEPS[x.k].skip?.(x));const doneN=G.queue.slice(0,G.qi).length;
   const kicker=G.phase==='end'?'Partie terminée':s.k==='intro'?'Avant la première nuit':isNight?`Nuit ${G.night}`:`Jour ${G.night}`;
   const who=d.who?d.who(s):(holders(s.k).length&&s.k!=='chasseur'?roleWho(s.k):'');
-  const canNext=d.choice?!!tmp.choice:pk?(pk.free||sel.length===pk.n||(!!pk.opt&&!!tmp.none)):true;
+  const canNext=d.choice?!!tmp.choice:pk?(pk.free||sel.length===pk.n||(!!pk.opt&&!!tmp.none)):true;gmCanNext=canNext;
   let input='';
   if(tg)input+=`<label class="ck"><input type="checkbox" id="tgl" ${tmp.toggle?'checked':''}> ${esc(tg)}</label>`;
   if(pk)input+=`${pk.label?`<p class="help">${esc(pk.label)}</p>`:''}<div class="picks">${pk.from.map(id=>{const p=byId(id);return `<button data-pk="${esc(id)}" class="${sel.includes(id)?'sel':''}">${esc(p.name)}<small>${esc(R[p.role]?.name||'')}</small></button>`}).join('')}${pk.opt?`<button data-pk="" class="${tmp.none||(pk.free&&!sel.length)?'sel':''}">${esc(pk.opt)}</button>`:''}</div>`;
@@ -311,7 +318,7 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
   return `<div class="sec step"><p class="kicker">${esc(kicker)}</p><div class="prog">${G.queue.slice(Math.max(0,G.qi-6),G.qi+8).map((x,i)=>`<i class="${i+Math.max(0,G.qi-6)<=G.qi?'done':''}"></i>`).join('')}</div>
     <h2>${esc(d.title(s))}</h2>${who?`<p class="who">Joué par : <b>${esc(who)}</b></p>`:''}
     <div class="read">${esc(d.read(s))}</div>${d.help?`<p class="help">${esc(d.help(s))}</p>`:''}${input}${ans?`<div class="answer">${esc(ans)}</div>`:''}${ans&&d.reveal?`<button class="red wide" data-rv="step" style="min-height:56px;font-size:18px">Montrer à la voyante</button>`:''}
-    <div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext?'':'disabled'}>Suivant</button>`}</div></div>
+    <div id="vxBar" class="vxbar"></div><div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext&&!vxBlock()?'':'disabled'}>Suivant</button>`}</div></div>
     ${G.phase!=='end'?`<p class="note">Étape ${doneN+1} de la partie. « Retour » annule la dernière étape si tu t'es trompé.</p>`:''}`}
 function renderPlayers(){const g=G.phase!=='lobby';return `<div class="sec"><h2>Joueurs <small>${alive().length} en vie / ${G.players.length}</small></h2>
   <p class="help">L'ordre correspond à la place autour de la table (utile pour le renard, le montreur d'ours, le chevalier). Ajuste-le avec les flèches.</p>
@@ -343,6 +350,7 @@ document.addEventListener('click',e=>{if(!G||!$('#v-gm').classList.contains('on'
   if(ds.tk){const p=byId(ds.tk);if(p.alive){kill(p.id,'meneur');G.batch=[];G.hunters=[]}else{p.alive=true;sendPriv(p)}save();renderGM();return}
   if(ds.pk!=null){const s=cur(),pk=STEPS[s.k].pick(s);if(ds.pk===''){sel=[];tmp.none=true}else{tmp.none=false;if(sel.includes(ds.pk))sel=sel.filter(x=>x!==ds.pk);else{sel.push(ds.pk);if(sel.length>pk.n)sel.shift()}}renderGM();return}
   if(ds.ch){tmp.choice=ds.ch;renderGM();return}
+  if(b.dataset.vxskip){vxSkip=G.qi;vxHold=0;updVx();return}
   if(b.id==='next'){nextStep();scrollTo(0,0);return}
   if(b.id==='prev'){prevStep();return}
   if(b.id==='again'){resetGame();return}
