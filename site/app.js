@@ -63,10 +63,10 @@ function frVoices(){try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test
 function voiceScore(v){const n=v.name;let s=0;if(/natural|neural|online|premium|enhanced|amélioré/i.test(n))s+=8;if(/google/i.test(n))s+=4;
   if(/henri|thomas|paul|r[ée]my|daniel|jacques|antoine|gilles|nicolas|fabrice|claude|alain/i.test(n))s+=3;if(/fr-FR/i.test(v.lang))s+=1;if(/compact|espeak|robot/i.test(n))s-=6;if(v.localService===false)s+=1;return s}
 function bestVoice(){const vs=frVoices(),want=LS.get('voice',null);return vs.find(v=>v.name===want)||vs.sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||null}
-function say(text,force){if((!AUD.voice&&!force)||!text)return;try{speechSynthesis.cancel();const v=bestVoice();const natural=v&&/natural|neural|online|premium|enhanced/i.test(v.name);
+function say(text,force,done){if((!AUD.voice&&!force)||!text){done?.();return}try{speechSynthesis.cancel();const v=bestVoice();const natural=v&&/natural|neural|online|premium|enhanced/i.test(v.name);
   const parts=String(text).replace(/\s+/g,' ').split(/(?<=[.!?…:])\s+/).filter(Boolean);
-  const tok=sayTok=(sayTok||0)+1;const next=i=>{if(i>=parts.length||tok!==sayTok)return;const u=new SpeechSynthesisUtterance(parts[i]);u.lang=v?.lang||'fr-FR';if(v)u.voice=v;
-    u.rate=natural?.86:.82;u.pitch=natural?.9:.72;u.onend=()=>setTimeout(()=>next(i+1),420);speechSynthesis.speak(u)};next(0)}catch(e){}}
+  const tok=sayTok=(sayTok||0)+1;const next=i=>{if(i>=parts.length||tok!==sayTok){done?.();return}const u=new SpeechSynthesisUtterance(parts[i]);u.lang=v?.lang||'fr-FR';if(v)u.voice=v;
+    u.rate=natural?.86:.82;u.pitch=natural?.9:.72;u.onend=()=>setTimeout(()=>next(i+1),420);u.onerror=()=>next(parts.length);speechSynthesis.speak(u)};next(0)}catch(e){done?.()}}
 let sayTok=0;
 function renderVoices(){const sel=$('#voiceSel');if(!sel)return;const vs=frVoices().sort((a,b)=>voiceScore(b)-voiceScore(a)),cur=bestVoice();
   sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}"${cur&&v.name===cur.name?' selected':''}>${esc(v.name)}</option>`).join(''):'<option>Aucune voix française sur cet appareil</option>'}
@@ -76,17 +76,34 @@ async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv')
   $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#gameCode').textContent=NET.gid;
   $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
   const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#v-tv').requestFullscreen?.().catch(()=>{})}catch(e){}};
-  $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV()};
+  $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV();if(!P||P.phase==='lobby')voix(['lobby-accueil'],null,1500)};
+  setInterval(()=>{if(A&&(!P||P.phase==='lobby')&&!VX.busy)voix([['lobby-accueil','lobby-attente']])},150000);
   $('#btnQuit').onclick=()=>{location.href=BASE};
   sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
   applyTV();await netStart();
-  setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4)}},500)}
+  setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4);if(tvPrevL>0)voix(['jour-minuteur-fin'],'Le temps est écoulé !')}
+    if(tvPrevL>60&&l<=60&&l>30)voix(['jour-minuteur-1min'],'Plus qu’une minute !');if(tvPrevL>30&&l<=30&&l>0)voix(['jour-minuteur-30s'],'Trente secondes !');tvPrevL=l},500)}
+let tvPrevL=0;
+/* répliques du conteur selon l'étape du déroulé (clés du script des voix ElevenLabs) */
+const VX_ROLE={chien_loup:'chienloup',cupidon:'cupidon',amoureux:'amoureux',enfant_sauvage:'enfant',soeur:'soeurs',frere:'freres',salvateur:'salvateur',voyante:'voyante',renard:'renard',loups:'loups',infect:'infect',grand_mechant:'grandmechant',loup_blanc:'loupblanc',sorciere:'sorciere',joueur_flute:'flute',charmes:'charmes',corbeau:'corbeau'};
+const VX_WIN={village:'village',loups:'loups',amoureux:'amoureux',flute:'flute',loup_blanc:'loupblanc',ange:'ange',personne:'personne'};
+const VX_REVEIL=['sfx-reveil-coq','sfx-reveil-cloches','sfx-reveil-oiseaux','sfx-reveil-ferme'];
+function vxStep(k,tv){const r=VX_ROLE[k];if(r)return [k==='sorciere'&&tv.vv?'nuit-sorciere-'+tv.vv:'nuit-'+r+'-reveil'];
+  switch(k){case 'intro':return ['debut-intro'];case 'nuit':return ['nuit-tombe',+tv.round>1&&'nuit-tombe-morts'];case 'aube':return [VX_REVEIL,'jour-reveil'];
+    case 'montreur':return tv.vv==='grogne'?[]:['jour-ours-calme'];case 'debat':return ['jour-debat',tv.vv==='corbeau'&&'jour-corbeau'];case 'vote':return ['vote-appel'];
+    case 'servante':return ['vote-servante'];case 'chasseur':return ['jour-chasseur'];case 'crepuscule':return ['jour-crepuscule']}return []}
+let vxLast;
+/* à chaque changement d'étape : on rendort le rôle qui finit, puis on appelle le suivant */
+function vxStepChange(tv){const cur=tv.step?{si:tv.si,k:tv.step}:null,prev=vxLast;vxLast=cur;
+  if(prev===undefined)return null; // écran ouvert en cours de partie : on ne rejoue pas l'étape
+  if(!cur||(prev&&prev.si===cur.si&&prev.k===cur.k))return null;
+  const out=[];if(prev&&VX_ROLE[prev.k])out.push('nuit-'+VX_ROLE[prev.k]+'-dodo');return out.concat(vxStep(cur.k,tv))}
 const WIN={village:'Le village a gagné !',loups:'Les loups-garous ont gagné !',amoureux:'Les amoureux ont gagné !',flute:'Le joueur de flûte a gagné !',loup_blanc:'Le loup blanc a gagné !',ange:"L'ange a gagné !",personne:'Plus personne… le village est vide.'};
 function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':(['nuit','jour','vote'].includes(P.tv?.phase)?P.tv.phase:'nuit');
   const prev=curPhase;$('#v-tv').className='view on ph-'+ph+(window.CHARS?.ok?' has3d':'');window.CHARS?.sync(P,ph);
   const players=P?.players||[];
   $('#phKick').textContent=ph==='lobby'?'g4rou · ce soir au village':ph==='fin'?'g4rou · le récit s’achève':'g4rou · la veillée';
-  if(ph==='lobby'){$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
+  if(ph==='lobby'){vxLast=null;$('#phTitle').textContent='La veillée des loups';$('#phSub').textContent='En attente des joueurs';
     const names=players.length?players.map(p=>p.name):Object.values(joins);$('#lobbyCount').textContent=names.length;$('#lobbyList').innerHTML=names.map(n=>`<span class="chip">${esc(n)}</span>`).join('')||'<span class="note">Personne pour l’instant…</span>';hideAnn();curPhase='nuit';setMusic();return}
   const tv=P.tv||{};AUD.music=tv.music!==false;AUD.vol=+tv.vol||70;AUD.voice=tv.voice!==false;
   const mp=ph==='fin'?'jour':ph;if(mp!==prev){curPhase=mp;if(A){const t=A.C.currentTime+.3;if(mp==='nuit')howl(t,380,.8);if(mp==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(mp==='vote')bell(t,130.8,.35,5)}}
@@ -94,8 +111,9 @@ function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':
   $('#phSub').textContent=ph==='fin'?(WIN[P.winner]||''):ph==='nuit'?"Le village s'endort…":ph==='jour'?'Le village se réveille':(tv.sub||'Le village délibère');
   {const al=players.filter(p=>p.alive),dd=players.filter(p=>!p.alive);$('#chips').innerHTML=`<p class="kick">En jeu · ${al.length}</p>`+al.map(p=>`<span class="chip"><span class="n">${esc(p.name)}</span></span>`).join('')+(dd.length?`<p class="kick">Morts · ${dd.length}</p>`+dd.map(p=>`<span class="chip dead"><span class="n">${esc(p.name)}</span>${p.role?`<small>${esc(R[p.role]?.name||'')}</small>`:''}</span>`).join(''):'')}
   tvEnd=tv.timerLeft>0?Date.now()+tv.timerLeft:0;applyVolume();setMusic();
+  const sc=vxStepChange(ph==='fin'?{}:tv);
   if(ph==='fin'){showEnd();return}
-  const a=tv.ann;if(!a){hideAnn();return}if(a.id===lastAnn)return;lastAnn=a.id;
+  const a=tv.ann;if(!a){hideAnn();if(sc)voix(sc);return}if(a.id===lastAnn){if(sc)voix(sc);return}lastAnn=a.id;
   const names=(a.names||[]).map(String),roles=(a.roles||[]).map(String);let label=a.label||'',big='',small='',speech='';
   if(a.kind==='mort'){label=label||'Au lever du jour, le village pleure';big=list(names);small=roles.length?names.map((n,i)=>`${n} était ${roles[i]}`).join('\n'):'';speech=`${label}. ${list(names)}.`+(roles.length?' '+names.map((n,i)=>`${n} était ${roles[i]}.`).join(' '):'');if(A)for(let i=0;i<3;i++)bell(A.C.currentTime+.1+i*2.4,98,.5,6)}
   else if(a.kind==='vote'){label=label||'Le village a tranché';big=list(names);small=roles.length?names.map((n,i)=>`${n} était ${roles[i]}`).join('\n'):'';speech=`${label} : ${list(names)} quitte la partie.`+(roles.length?' '+names.map((n,i)=>`${n} était ${roles[i]}.`).join(' '):'');if(A)bell(A.C.currentTime+.1,82.4,.6,7)}
@@ -103,11 +121,11 @@ function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':
   else{big=String(a.text||'');small=String(a.small||'');speech=big}
   $('#annLabel').textContent=label;$('#annNames').textContent=big;$('#annRoles').textContent=small;$('#annNames').style.fontSize=big.length>28?'clamp(36px,5.5vw,88px)':'';
   const el=$('#ann');el.classList.remove('on');void el.offsetWidth;el.classList.add('on');annOn=true;setMusic();
-  setTimeout(()=>say(speech),a.kind==='msg'?200:2500);clearTimeout(annTimer);annTimer=setTimeout(hideAnn,a.kind==='msg'?10000:18000)}
+  if(Array.isArray(a.vx))voix(a.vx,speech,a.kind==='msg'?200:2500);else setTimeout(()=>say(speech),a.kind==='msg'?200:2500);if(sc)voix(sc);clearTimeout(annTimer);annTimer=setTimeout(hideAnn,a.kind==='msg'?10000:18000)}
 function hideAnn(){$('#ann').classList.remove('on');if(annOn){annOn=false;setMusic()}}
 function showEnd(){const el=$('#ann');$('#annLabel').textContent='Fin de la partie';$('#annNames').textContent=WIN[P.winner]||'';$('#annNames').style.fontSize='clamp(40px,6vw,96px)';
   $('#annRoles').innerHTML=`<table class="endTable">${(P.players||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(R[p.role]?.name||'')}</td><td>${p.alive?'en vie':'mort'}</td></tr>`).join('')}</table>`;
-  if(lastAnn!=='end'){lastAnn='end';el.classList.add('on');annOn=true;setMusic();say(WIN[P.winner]||'');if(A)[523.3,659.3,784,1046.5].forEach((f,i)=>bell(A.C.currentTime+.2+i*.35,f,.2,4))}}
+  if(lastAnn!=='end'){lastAnn='end';el.classList.add('on');annOn=true;setMusic();voix(['fin-'+(VX_WIN[P.winner]||P.winner),'fin-cloture'],WIN[P.winner]||'',1500);if(A)[523.3,659.3,784,1046.5].forEach((f,i)=>bell(A.C.currentTime+.2+i*.35,f,.2,4))}}
 
 /* ===================== MENEUR : ÉTAT ===================== */
 let G=null,tab='partie',sel=[],tmp={},hist=[];
@@ -122,7 +140,11 @@ function freshGame(){return {gid:NET.gid,phase:'lobby',players:[],comp:{},night:
 function save(){LS.set('gm_'+NET.gid,G);publishPub()}
 function publishPub(){if(!G)return;const t=G.tv;const out={v:Date.now(),phase:G.phase,winner:G.winner,
   players:seated().map(p=>({id:p.id,name:p.name,alive:p.alive,role:(!p.alive||G.phase==='end')?p.role:null})),
-  comp:G.phase!=='lobby'?G.comp:null,tv:{step:G.phase==='lobby'||G.phase==='end'?null:(G.queue[G.qi]?.k||null),phase:t.phase,round:t.round,ann:t.ann,sub:t.sub,timerLeft:t.timerEnd?Math.max(0,t.timerEnd-Date.now()):0,music:t.music,vol:t.vol,voice:t.voice}};pub('pub',out,true)}
+  comp:G.phase!=='lobby'?G.comp:null,tv:{step:G.phase==='lobby'||G.phase==='end'?null:(G.queue[G.qi]?.k||null),si:G.qi,vv:vxVariant(),phase:t.phase,round:t.round,ann:t.ann,sub:t.sub,timerLeft:t.timerEnd?Math.max(0,t.timerEnd-Date.now()):0,music:t.music,vol:t.vol,voice:t.voice}};pub('pub',out,true)}
+/* variante de réplique pour l'écran : potions restantes de la sorcière, ours, corbeau */
+function vxVariant(){const s=G.queue?.[G.qi];if(!s||G.phase!=='game')return null;
+  if(s.k==='sorciere'){const l=G.pot.life,d=G.pot.death;return l&&d?null:l?'vieseule':d?'mortseule':'vide'}
+  if(s.k==='montreur')return grogne()?'grogne':'calme';if(s.k==='debat')return G.corbeau&&byId(G.corbeau)?.alive?'corbeau':null;return null}
 function privOf(p){const ex=[];
   if(isWolf(p)){const o=G.players.filter(q=>q!==p&&isWolf(q)).map(q=>q.name);ex.push(o.length?'Tes complices : '+o.join(', '):'Tu es le seul loup.')}
   if(p.role==='loup_blanc')ex.push('Tu chasses avec la meute, mais tu gagnes seul.');
@@ -138,8 +160,10 @@ function sendAllPriv(){G.players.forEach(sendPriv)}
 function log(m){G.log.unshift(`${G.night?'N'+G.night+' · ':''}${m}`);G.log=G.log.slice(0,80)}
 function sfx(k){pub('sfx',{k,id:rid(4)})}
 function announce(kind,o={}){G.tv.ann=Object.assign({id:rid(6),kind},o)}
-function announceBatch(kind,label){const ids=G.batch.splice(0);if(!ids.length){if(kind==='mort')announce('personne');return}
-  announce(kind,{label,names:ids.map(nm),roles:ids.map(i=>R[byId(i).role]?.name||'')})}
+function announceBatch(kind,label,vx){const ids=G.batch.splice(0);if(!ids.length){if(kind==='mort')announce('personne',{vx:['jour-mort-personne']});return}
+  if(!vx)vx=kind==='mort'?[ids.length>1?'jour-mort-plusieurs':'jour-mort-un',ids.some(i=>byId(i).cause==='chagrin d’amour')&&'jour-chagrin','jour-revele'].filter(Boolean)
+    :['vote-elimine',ids.some(i=>isWolf(byId(i)))?'vote-revele-loup':'vote-revele-innocent'];
+  announce(kind,{label,names:ids.map(nm),roles:ids.map(i=>R[byId(i).role]?.name||''),vx})}
 
 /* ===================== MENEUR : RÈGLES ===================== */
 function kill(id,cause){const p=byId(id);if(!p||!p.alive)return;p.alive=false;p.cause=cause;G.batch.push(id);log(`${p.name} meurt (${cause})`);
@@ -210,20 +234,20 @@ const STEPS={
  aube:{title:()=>'Le village se réveille',read:()=>{const d=previewDawn();return "Le soleil se lève sur le village. Tout le monde ouvre les yeux… "+(d.length?`Hélas, cette nuit, ${list(d)} ${d.length>1?'ont été retrouvés morts':'a été retrouvé mort'}.`:'Miracle : personne n’est mort cette nuit !')},
    help:()=>'Appuie sur « Suivant » : l’écran annonce les morts et révèle leur rôle.'+(G.ancienHit&&G.nd.wolf&&byId(G.nd.wolf)?.role==='ancien'?' (L’ancien a résisté.)':''),
    done(){applyDawn();G.tv.phase='jour';announceBatch('mort');const steps=[];if(aliveR('montreur').length)steps.push({k:'montreur'});steps.push({k:'debat'},{k:'vote'});insertAfter(steps);afterDeaths()}},
- montreur:{title:()=>"Le montreur d'ours",read:()=>{const g=grogne();return g?"Le montreur d'ours se promène avec son ours… et l'ours grogne ! Un loup est assis à côté de lui.":"Le montreur d'ours se promène avec son ours… L'ours reste calme."},enter(){if(grogne()){sfx('ours');announce('msg',{text:"L'ours grogne !",small:"Un loup est voisin du montreur d'ours"})}}},
+ montreur:{title:()=>"Le montreur d'ours",read:()=>{const g=grogne();return g?"Le montreur d'ours se promène avec son ours… et l'ours grogne ! Un loup est assis à côté de lui.":"Le montreur d'ours se promène avec son ours… L'ours reste calme."},enter(){if(grogne()){sfx('ours');announce('msg',{text:"L'ours grogne !",small:"Un loup est voisin du montreur d'ours",vx:['jour-ours-grogne']})}}},
  debat:{enter(){G.tv.phase='jour';G.tv.sub=null},title:()=>'Le débat',read:()=>"Villageois, vous avez quelques minutes pour débattre. Qui vous semble suspect ? Défendez-vous, accusez, convainquez !",help:()=>'Lance un minuteur ci-dessous. Les morts ne parlent plus.'+(G.corbeau&&byId(G.corbeau)?.alive?` Rappelle que ${nm(G.corbeau)} a 2 voix contre lui (corbeau).`:''),timer:true},
  vote:{enter(){G.tv.phase='vote';G.tv.round=G.night;G.tv.sub=G.corbeau&&byId(G.corbeau)?.alive?`${nm(G.corbeau)} part avec 2 voix (corbeau)`:null;G.tv.ann=null},title:()=>'Le vote',read:()=>"L'heure du vote est venue. À trois, chacun pointe du doigt le joueur qu'il veut éliminer. Un, deux, trois !",
    help:()=>'Compte les voix et désigne l’éliminé.'+(G.corbeau&&byId(G.corbeau)?.alive?` +2 voix contre ${nm(G.corbeau)}.`:'')+(G.idiot?' L’idiot démasqué ne vote plus.':'')+(aliveR('bouc').length?' Égalité : le bouc émissaire meurt.':' Égalité : personne ne meurt (ou revote, à toi de voir).'),
    pick:()=>pick(1,aliveIds(),{opt:'Égalité / personne'}),done(){const id=sel[0];G.corbeau=null;let next=[];
-     if(!id){const b=aliveR('bouc')[0];if(b){kill(b.id,'bouc émissaire');announceBatch('vote','Égalité : le bouc émissaire est sacrifié')}else announce('msg',{text:'Égalité',small:'Personne n’est éliminé aujourd’hui'})}
+     if(!id){const b=aliveR('bouc')[0];if(b){kill(b.id,'bouc émissaire');announceBatch('vote','Égalité : le bouc émissaire est sacrifié',['vote-bouc'])}else announce('msg',{text:'Égalité',small:'Personne n’est éliminé aujourd’hui',vx:['vote-egalite']})}
      else{const p=byId(id);
-       if(p.role==='idiot'&&!G.idiot){G.idiot=true;sendPriv(p);announce('msg',{text:`${p.name} est l'idiot du village`,small:'Il est épargné, mais ne votera plus'});log(`${p.name} (idiot) épargné`)}
+       if(p.role==='idiot'&&!G.idiot){G.idiot=true;sendPriv(p);announce('msg',{text:`${p.name} est l'idiot du village`,small:'Il est épargné, mais ne votera plus',vx:['vote-idiot']});log(`${p.name} (idiot) épargné`)}
        else if(p.role==='ange'&&G.firstVote){kill(id,'vote');announceBatch('vote');G.winner='ange';G.queue=G.queue.slice(0,G.qi+1).concat([{k:'fin'}]);G.firstVote=false;return}
        else{kill(id,'vote');announceBatch('vote');if(aliveR('servante').length&&p.role!=='servante')next.push({k:'servante',id})}}
      G.firstVote=false;next.push({k:'crepuscule'});insertAfter(next);afterDeaths()}},
  servante:{title:()=>'La servante dévouée',read:s=>`Servante dévouée, veux-tu révéler ta carte et prendre le rôle de ${nm(s.id)} ?`,help:s=>`Rôle de ${nm(s.id)} : ${R[byId(s.id).role].name}. Si oui, elle le reçoit sur son téléphone.`,choice:[['non','Non'],['oui','Oui, elle prend le rôle']],
-   done(v,s){if(v==='oui'){const sv=aliveR('servante')[0];sv.role=byId(s.id).role;sv.wolf=byId(s.id).wolf;sendPriv(sv);announce('msg',{text:`${sv.name} était la servante dévouée`,small:'Elle reprend le rôle du disparu'});log(`${sv.name} devient ${R[sv.role].name}`)}}},
- chasseur:{title:s=>`Le chasseur : ${nm(s.id)}`,read:s=>`${nm(s.id)}, tu étais chasseur. Avant de rendre l'âme, tu tires une dernière balle. Désigne ta cible !`,pick:()=>pick(1,aliveIds()),done(){kill(sel[0],'balle du chasseur');announceBatch('mort','Le chasseur a tiré');afterDeaths()}},
+   done(v,s){if(v==='oui'){const sv=aliveR('servante')[0];sv.role=byId(s.id).role;sv.wolf=byId(s.id).wolf;sendPriv(sv);announce('msg',{text:`${sv.name} était la servante dévouée`,small:'Elle reprend le rôle du disparu',vx:['vote-servante-oui']});log(`${sv.name} devient ${R[sv.role].name}`)}}},
+ chasseur:{title:s=>`Le chasseur : ${nm(s.id)}`,read:s=>`${nm(s.id)}, tu étais chasseur. Avant de rendre l'âme, tu tires une dernière balle. Désigne ta cible !`,pick:()=>pick(1,aliveIds()),done(){kill(sel[0],'balle du chasseur');announceBatch('mort','Le chasseur a tiré',['jour-chasseur-tir']);afterDeaths()}},
  crepuscule:{title:()=>'Le soir tombe',read:()=>"Le soleil se couche sur le village. Chacun rentre chez soi…",help:()=>'Appuie sur « Suivant » pour commencer la nuit.',done(){startNight()}},
  fin:{enter(){G.phase='end';sendAllPriv()},title:()=>'Fin de la partie',read:()=>WIN[G.winner]||'',help:()=>'L’écran révèle tous les rôles. Tu peux relancer une partie avec les mêmes joueurs.',last:true}
 };
@@ -243,7 +267,7 @@ const compTotal=()=>Object.values(G.comp).reduce((a,b)=>a+b,0);
 function launch(){const cards=[];for(const [r,k] of Object.entries(G.comp))for(let i=0;i<k;i++)cards.push(r);
   for(let i=cards.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[cards[i],cards[j]]=[cards[j],cards[i]]}
   G.players.forEach((p,i)=>{p.role=cards[i];p.alive=true;p.wolf=false});G.phase='game';G.queue=[{k:'intro'}];G.qi=0;log('Rôles distribués');sendAllPriv();hist=[];
-  G.tv.ann={id:rid(6),kind:'msg',text:'Regardez votre rôle',small:'En secret, sur votre téléphone'};G.tv.phase='nuit';G.tv.round=1;enterStep()}
+  G.tv.ann={id:rid(6),kind:'msg',text:'Regardez votre rôle',small:'En secret, sur votre téléphone',vx:['debut-roles']};G.tv.phase='nuit';G.tv.round=1;enterStep()}
 STEPS.intro.done=()=>{startNight()};
 function resetGame(){const keep=G.players.map((p,i)=>({id:p.id,name:p.name,seat:i,alive:true,role:null,manual:p.manual}));const comp=G.comp,tv=G.tv;G=freshGame();G.players=keep;G.comp=comp;G.tv=Object.assign(tv,{ann:null,phase:'nuit',round:0,timerEnd:0});hist=[];
   keep.forEach(p=>{if(!p.manual)pub('p/'+p.id,{role:null,waiting:true,name:p.name},true)});save();renderGM()}

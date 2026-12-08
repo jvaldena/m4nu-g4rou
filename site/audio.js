@@ -46,7 +46,7 @@ function playSfx(k){if(!A)return;const t=A.C.currentTime+.05;
   if(k==='carillon'){[1046.5,1318.5,1568,2093].forEach((f,i)=>bell(t+i*.32,f,.12,3))}}
 function applyVolume(){if(!A)return;A.master.gain.setTargetAtTime(AUD.vol/100,A.C.currentTime,.2);Object.values(custom.el||{}).forEach(a=>a.volume=1)}
 var curPhase='nuit';
-function setMusic(){if(!A)return;const t=A.C.currentTime;for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
+function setMusic(){if(!A)return;const t=A.C.currentTime;for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn||voixOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
   const el=custom.el?.[p];if(el){if(target>0)el.play().catch(()=>{});else setTimeout(()=>{if(curPhase!==p||!AUD.music)el.pause()},4000)}}}
 
 // --- sons personnalisés (IndexedDB) ---
@@ -64,3 +64,23 @@ $('#slots').addEventListener('click',async e=>{const k=e.target.dataset.clear;if
 renderSlots();
 function growl(t){const{C,sfx,verb}=A;const o=C.createOscillator(),g=C.createGain(),lp=C.createBiquadFilter(),l=C.createOscillator(),lg=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(55,t+1.6);lp.type='lowpass';lp.frequency.value=380;l.frequency.value=22;lg.gain.value=.5;l.connect(lg);lg.connect(g.gain);env(g,t,.15,.5,1,.6);o.connect(lp);lp.connect(g);g.connect(sfx);g.connect(verb);[o,l].forEach(x=>{x.start(t);x.stop(t+2)})}
 const _playSfx=playSfx;playSfx=function(k){if(k==='ours'){if(A)growl(A.C.currentTime+.05);return}_playSfx(k)};
+
+/* ===== Voix du conteur : MP3 ElevenLabs dans voix/<clé>-<n>.mp3 =====
+   voix(items, repli, délai) met en file une suite de répliques. Chaque élément est un préfixe de clé
+   (ex. 'nuit-voyante-reveil') ou un tableau de préfixes (tirage au hasard entre eux). Une variante est tirée
+   au hasard parmi les fichiers présents, sans rejouer la dernière. Si aucun fichier n'existe, on lit le texte
+   de repli avec la synthèse du navigateur. La musique baisse pendant que le conteur parle. */
+var voixOn=false;
+const VX={cache:{},last:{},q:[],busy:false,cur:null};
+function vxHas(url){if(!(url in VX.cache))VX.cache[url]=fetch(url,{method:'HEAD'}).then(r=>r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')).catch(()=>false);return VX.cache[url]}
+async function vxFiles(p){const c=[p,1,2,3,4,5,6].map(i=>'voix/'+(i===p?p:p+'-'+i)+'.mp3');const ok=await Promise.all(c.map(vxHas));return c.filter((_,i)=>ok[i])}
+async function vxPick(item){const ps=[].concat(item);let all=[];for(const p of ps)all=all.concat(await vxFiles(p));if(!all.length)return null;
+  const key=ps.join('|'),pool=all.length>1?all.filter(f=>f!==VX.last[key]):all,f=pool[Math.random()*pool.length|0];VX.last[key]=f;return f}
+function vxPlay(f){return new Promise(res=>{const a=new Audio(f);VX.cur=a;a.volume=Math.min(1,(AUD.vol||70)/100);const end=()=>{VX.cur=null;res()};a.onended=end;a.onerror=end;a.onpause=end;a.play().catch(end)})}
+function voix(items,repli,delai){if(AUD.voice===false)return;VX.q.push({items:[].concat(items||[]).filter(Boolean),repli,delai:delai||0});if(VX.q.length>4)VX.q.splice(0,VX.q.length-4);if(!VX.busy)vxRun()}
+async function vxRun(){VX.busy=true;
+  while(VX.q.length){const j=VX.q.shift();if(j.delai)await new Promise(r=>setTimeout(r,j.delai));let n=0;
+    for(const it of j.items){const f=await vxPick(it);if(f&&AUD.voice!==false){voixOn=true;setMusic();window.VX_LOG?.push(f);await vxPlay(f);n++}}
+    if(!n&&j.repli&&AUD.voice!==false){voixOn=true;setMusic();await new Promise(r=>say(j.repli,false,r))}}
+  VX.busy=false;voixOn=false;setMusic()}
+function vxStop(){VX.q=[];VX.cur?.pause()}
