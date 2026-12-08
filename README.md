@@ -9,6 +9,7 @@ Production : https://g4rou.m4nu.fr (déployé par GitHub Actions à chaque push 
 | Chemin | Contenu |
 | --- | --- |
 | `site/` | Le site statique (`index.html`, `app.js`, `roles.js`, `audio.js`, `style.css`, `lib/`) |
+| `site/voix/` | Voix du conteur générées avec ElevenLabs : `<clé>-<n>.mp3` (clés du script des voix), lues par l'écran TV |
 | `Dockerfile` | Image Nginx non root qui sert `site/` et relaie `/mqtt` vers Mosquitto |
 | `deploy/` | `compose.yaml` (g4rou + g4rou-mqtt), `deploy.sh` serveur, conf Nginx, Mosquitto, Caddy ; voir `deploy/README.md` |
 | `.github/workflows/deploy.yml` | Vérif JS → image GHCR → déploiement SSH sur serveur.m4nu |
