@@ -262,3 +262,4 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .vxp i{display:block;height:100%;background:currentColor;transition:width .4s linear}
 .vxp.wait i{width:30%!important;animation:vxw 1.2s ease-in-out infinite alternate}
 @keyframes vxw{from{margin-left:0}to{margin-left:70%}}
+#vxReplay{margin-top:12px;min-height:44px}

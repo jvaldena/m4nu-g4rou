@@ -1,6 +1,6 @@
 /* Moteur audio (synthèse Web Audio) + sons personnalisés. Globals partagés avec app.js. */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-var AUD={music:true,vol:70,lobby:false},annOn=false,windG=null; // windG : souffle du vent de nuit, coupé dans le lobby
+var AUD={music:true,vol:70,lobby:false},annOn=false;
 // --- audio engine (synthèse Web Audio, aucune dépendance) ---
 let A=null;const custom={};
 function initAudio(){if(A)return;const C=new (window.AudioContext||window.webkitAudioContext)();
@@ -11,15 +11,12 @@ function initAudio(){if(A)return;const C=new (window.AudioContext||window.webkit
   const noise=()=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s};
   const osc=(type,f)=>{const o=C.createOscillator();o.type=type;o.frequency.value=f;o.start();return o};
   const G={},SG={};for(const p of ['nuit','jour','vote']){G[p]=C.createGain();G[p].gain.value=0;G[p].connect(music);SG[p]=C.createGain();SG[p].connect(G[p])}
-  // nuit: vent + bourdon + grillons
-  {const n=noise(),bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=.8;const l=osc('sine',.07),lg=C.createGain();lg.gain.value=260;l.connect(lg);lg.connect(bp.frequency);const g=C.createGain();g.gain.value=.32;n.connect(bp);bp.connect(g);g.connect(SG.nuit);windG=g;
-   const dg=C.createGain();dg.gain.value=.05;osc('sine',55).connect(dg);osc('sine',82.4).connect(dg);dg.connect(SG.nuit);}
-  // jour: brise + accord doux
-  {const n=noise(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;const g=C.createGain();g.gain.value=.07;n.connect(lp);lp.connect(g);g.connect(SG.jour);
-   const pg=C.createGain();pg.gain.value=.018;const pl=C.createBiquadFilter();pl.type='lowpass';pl.frequency.value=1100;[261.6,329.6,392,523.3].forEach(f=>osc('triangle',f).connect(pl));pl.connect(pg);pg.connect(SG.jour);}
-  // vote: bourdon tendu + souffle
-  {const dg=C.createGain();dg.gain.value=.05;osc('sine',73.4).connect(dg);osc('sawtooth',110).connect((()=>{const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=240;f.connect(dg);return f})());dg.connect(SG.vote);
-   const n=noise(),lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;const g=C.createGain();g.gain.value=.06;n.connect(lp);lp.connect(g);g.connect(SG.vote);}
+  // nuit: bourdon + grillons (plus de vent, à la demande de Jerôme)
+  {const dg=C.createGain();dg.gain.value=.05;osc('sine',55).connect(dg);osc('sine',82.4).connect(dg);dg.connect(SG.nuit);}
+  // jour: accord doux (plus de brise)
+  {const pg=C.createGain();pg.gain.value=.018;const pl=C.createBiquadFilter();pl.type='lowpass';pl.frequency.value=1100;[261.6,329.6,392,523.3].forEach(f=>osc('triangle',f).connect(pl));pl.connect(pg);pg.connect(SG.jour);}
+  // vote: bourdon tendu (plus de souffle)
+  {const dg=C.createGain();dg.gain.value=.05;osc('sine',73.4).connect(dg);osc('sawtooth',110).connect((()=>{const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=240;f.connect(dg);return f})());dg.connect(SG.vote);}
   A={C,nb,master,music,sfx,verb,G,SG,noise,osc};applyVolume();setMusic();
   setInterval(ambientTick,700);loadCustom();}
 function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel)}
@@ -48,7 +45,7 @@ function playSfx(k){if(!A)return;const t=A.C.currentTime+.05;
   if(k==='carillon'){[1046.5,1318.5,1568,2093].forEach((f,i)=>bell(t+i*.32,f,.12,3))}}
 function applyVolume(){if(!A)return;A.master.gain.setTargetAtTime(AUD.vol/100,A.C.currentTime,.2);Object.values(custom.el||{}).forEach(a=>a.volume=1)}
 var curPhase='nuit';
-function setMusic(){if(!A)return;const t=A.C.currentTime;A.sfx.gain.setTargetAtTime(voixOn?.3:1,t,.15);if(windG)windG.gain.setTargetAtTime(AUD.lobby?0:.32,t,1.5);for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn||voixOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
+function setMusic(){if(!A)return;const t=A.C.currentTime;A.sfx.gain.setTargetAtTime(voixOn?.3:1,t,.15);for(const p in A.G){const target=AUD.music&&p===curPhase?(annOn||voixOn?.35:1):0;A.G[p].gain.setTargetAtTime(target,t,1.5);
   const el=custom.el?.[p];if(el){if(target>0)el.play().catch(()=>{});else setTimeout(()=>{if(curPhase!==p||!AUD.music)el.pause()},4000)}}}
 
 // --- sons personnalisés (IndexedDB) ---
@@ -88,10 +85,13 @@ function vxPlay(f){return new Promise(res=>{const a=new Audio(f);VX.cur=a;a.volu
 function voix(items,repli,delai){if(AUD.voice===false)return;VX.q.push({items:[].concat(items||[]).filter(Boolean),repli,delai:delai||0,si:typeof P!=='undefined'?P?.tv?.si:undefined});if(VX.q.length>4)VX.q.splice(0,VX.q.length-4);if(!VX.busy)vxRun()}
 async function vxRun(){VX.busy=true;
   while(VX.q.length){const j=VX.q.shift();vxReport({busy:true,si:j.si,t:0,d:0},true);await vxSleep(Math.max(j.delai,350));let n=0;
-    for(const it of j.items){const f=await vxPick(it);if(f&&AUD.voice!==false){if(n)await vxSleep(1200);await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);window.VX_LOG?.push(f);await vxPlay(f);n++}}
+    const played=[];for(const it of j.items){const f=j.replay?it:await vxPick(it);if(f&&AUD.voice!==false){if(n)await vxSleep(1200);await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);window.VX_LOG?.push(f);played.push(f);await vxPlay(f);n++}}
+    if(n||j.repli)VX.lastJob={files:played,repli:n?null:j.repli};
     if(!n&&j.repli&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);await new Promise(r=>say(j.repli,false,r))}}
   VX.busy=false;voixOn=false;setMusic();vxReport({busy:false,t:0,d:0},true)}
 const vxSleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* le conteur laisse finir hurlements, glas, tonnerre… (350 ms de marge : le bruitage arrive parfois juste après l'étape) */
 async function vxWaitSfx(){if(Date.now()<sfxUntil&&voixOn){voixOn=false;setMusic()}for(let i=0;i<40&&Date.now()<sfxUntil;i++)await vxSleep(Math.min(1000,sfxUntil-Date.now()+250))}
+/* rejouer la dernière réplique du conteur (bouton de la télécommande) : mêmes fichiers, ou même texte de repli */
+function vxReplay(){const j=VX.lastJob;if(!j||AUD.voice===false)return;VX.q.push({items:j.files.slice(),repli:j.repli,delai:0,si:typeof P!=='undefined'?P?.tv?.si:undefined,replay:true});if(!VX.busy)vxRun()}
 function vxStop(){VX.q=[];VX.cur?.pause()}
