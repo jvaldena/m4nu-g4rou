@@ -79,7 +79,7 @@ async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv')
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV();if(!P||P.phase==='lobby')voix(['lobby-accueil'],null,1500)};
   setInterval(()=>{if(A&&(!P||P.phase==='lobby')&&!VX.busy)voix([['lobby-accueil','lobby-attente']])},150000);
   $('#btnQuit').onclick=()=>{location.href=BASE};
-  window.onVx=st=>pub('vx',st);sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
+  window.onVx=st=>pub('vx',st);let vxrLast='';sub('vxr',d=>{if(d&&d.id&&d.id!==vxrLast){vxrLast=d.id;vxReplay()}});sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
   applyTV();await netStart();
   setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4);if(tvPrevL>0)voix(['jour-minuteur-fin'],'Le temps est écoulé !')}
     if(tvPrevL>60&&l<=60&&l>30)voix(['jour-minuteur-1min'],'Plus qu’une minute !');if(tvPrevL>30&&l<=30&&l>0)voix(['jour-minuteur-30s'],'Trente secondes !');tvPrevL=l},500)}
@@ -318,7 +318,7 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
   return `<div class="sec step"><p class="kicker">${esc(kicker)}</p><div class="prog">${G.queue.slice(Math.max(0,G.qi-6),G.qi+8).map((x,i)=>`<i class="${i+Math.max(0,G.qi-6)<=G.qi?'done':''}"></i>`).join('')}</div>
     <h2>${esc(d.title(s))}</h2>${who?`<p class="who">Joué par : <b>${esc(who)}</b></p>`:''}
     <div class="read">${esc(d.read(s))}</div>${d.help?`<p class="help">${esc(d.help(s))}</p>`:''}${input}${ans?`<div class="answer">${esc(ans)}</div>`:''}${ans&&d.reveal?`<button class="red wide" data-rv="step" style="min-height:56px;font-size:18px">Montrer à la voyante</button>`:''}
-    <div id="vxBar" class="vxbar"></div><div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext&&!vxBlock()?'':'disabled'}>Suivant</button>`}</div></div>
+    ${G.phase==='game'?`<button class="wide" id="vxReplay">Rejouer la voix du conteur</button>`:''}<div id="vxBar" class="vxbar"></div><div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext&&!vxBlock()?'':'disabled'}>Suivant</button>`}</div></div>
     ${G.phase!=='end'?`<p class="note">Étape ${doneN+1} de la partie. « Retour » annule la dernière étape si tu t'es trompé.</p>`:''}`}
 function renderPlayers(){const g=G.phase!=='lobby';return `<div class="sec"><h2>Joueurs <small>${alive().length} en vie / ${G.players.length}</small></h2>
   <p class="help">L'ordre correspond à la place autour de la table (utile pour le renard, le montreur d'ours, le chevalier). Ajuste-le avec les flèches.</p>
@@ -350,6 +350,7 @@ document.addEventListener('click',e=>{if(!G||!$('#v-gm').classList.contains('on'
   if(ds.tk){const p=byId(ds.tk);if(p.alive){kill(p.id,'meneur');G.batch=[];G.hunters=[]}else{p.alive=true;sendPriv(p)}save();renderGM();return}
   if(ds.pk!=null){const s=cur(),pk=STEPS[s.k].pick(s);if(ds.pk===''){sel=[];tmp.none=true}else{tmp.none=false;if(sel.includes(ds.pk))sel=sel.filter(x=>x!==ds.pk);else{sel.push(ds.pk);if(sel.length>pk.n)sel.shift()}}renderGM();return}
   if(ds.ch){tmp.choice=ds.ch;renderGM();return}
+  if(b.id==='vxReplay'){pub('vxr',{id:rid(6)});toast('Le conteur répète sur l’écran');return}
   if(b.dataset.vxskip){vxSkip=G.qi;vxHold=0;updVx();return}
   if(b.id==='next'){nextStep();scrollTo(0,0);return}
   if(b.id==='prev'){prevStep();return}
