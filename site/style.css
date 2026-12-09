@@ -263,3 +263,7 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .vxp.wait i{width:30%!important;animation:vxw 1.2s ease-in-out infinite alternate}
 @keyframes vxw{from{margin-left:0}to{margin-left:70%}}
 #vxReplay{margin-top:12px;min-height:44px}
+/* réplique dite en ce moment par le conteur (synchronisée avec l'écran TV) */
+.read.live::before{content:"Le conteur dit"}
+.read.live p{margin:0 0 8px}.read.live p:last-child{margin:0}
+.read.live p.past{font-size:15px;opacity:.55}

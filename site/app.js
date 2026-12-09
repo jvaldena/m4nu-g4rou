@@ -256,7 +256,13 @@ function previewDawn(){const snap=JSON.stringify(G);const sp=sendPriv;sendPriv=(
 function cur(){return G.queue[G.qi]}
 function enterStep(){let s=cur();while(s&&STEPS[s.k]?.skip?.(s)){G.qi++;s=cur()}if(s&&STEPS[s.k].enter)STEPS[s.k].enter(s);sel=[];tmp={};save();renderGM()}
 /* voix du conteur sur l'écran TV : « Suivant » attend la fin de la réplique de l'étape en cours (barre de progression) */
-let VXS=null,vxHold=0,vxSkip=-1,gmCanNext=true;
+let VXS=null,vxHold=0,vxSkip=-1,gmCanNext=true,gmSpoken={si:-1,seq:0,lines:[]};
+/* texte du meneur = réplique exacte que dit le conteur sur la TV, affichée quand la voix démarre (sinon texte de l'étape) */
+function vxLine(d){if(!d.seq||d.seq===gmSpoken.seq)return;gmSpoken.seq=d.seq;const l=d.f?(typeof VX_TXT!=='undefined'&&VX_TXT[d.f]):d.txt;if(!l)return;
+  if(d.si!==gmSpoken.si)gmSpoken={si:d.si,seq:d.seq,lines:[]};if(gmSpoken.lines[gmSpoken.lines.length-1]!==l)gmSpoken.lines.push(l);
+  const r=$('#readTxt');if(r&&G&&d.si===G.qi)r.outerHTML=readBlock()}
+function readBlock(def){const live=G&&gmSpoken.si===G.qi&&gmSpoken.lines.length;if(!live)return `<div class="read" id="readTxt">${esc(def||'')}</div>`;
+  const ls=gmSpoken.lines,n=ls.length;return `<div class="read live" id="readTxt">${ls.map((l,i)=>`<p class="${i<n-1?'past':''}">${esc(l)}</p>`).join('')}</div>`}
 function vxBlock(){if(!G||G.phase!=='game'||vxSkip===G.qi)return false;const n=Date.now();if(n<vxHold)return true;return !!(VXS&&VXS.busy&&VXS.si===G.qi&&n-VXS.at<4000)}
 function updVx(){const b=$('#vxBar');if(!b)return;const on=vxBlock(),nx=$('#next');if(nx)nx.disabled=!(gmCanNext&&!on);
   if(!on){b.innerHTML='';return}const st=VXS||{},d=+st.d||0,t=Math.min(d,+st.t||0),pc=d?Math.round(t/d*100):0;
@@ -280,7 +286,7 @@ function resetGame(){const keep=G.players.map((p,i)=>({id:p.id,name:p.name,seat:
 
 /* ===================== MENEUR : INTERFACE ===================== */
 async function startGM(){show('v-gm');LS.set('last',link('gm'));G=LS.get('gm_'+NET.gid,null)||freshGame();AUD.voice=true;
-  sub('vx',d=>{if(d&&typeof d==='object'){VXS=Object.assign(d,{at:Date.now()});updVx()}});setInterval(updVx,400);
+  sub('vx',d=>{if(d&&typeof d==='object'){VXS=Object.assign(d,{at:Date.now()});vxLine(d);updVx()}});setInterval(updVx,400);
   sub('j/+',(d,s)=>{const pid=s.slice(2);if(!d||!d.name)return;const name=String(d.name).trim().slice(0,24);let p=byId(pid);
     if(p){if(p.name!==name){p.name=name;save();renderGM()}return}
     if(G.phase!=='lobby'){return}
@@ -317,7 +323,7 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
   if(d.timer)input+=timerBtns();
   return `<div class="sec step"><p class="kicker">${esc(kicker)}</p><div class="prog">${G.queue.slice(Math.max(0,G.qi-6),G.qi+8).map((x,i)=>`<i class="${i+Math.max(0,G.qi-6)<=G.qi?'done':''}"></i>`).join('')}</div>
     <h2>${esc(d.title(s))}</h2>${who?`<p class="who">Joué par : <b>${esc(who)}</b></p>`:''}
-    <div class="read">${esc(d.read(s))}</div>${d.help?`<p class="help">${esc(d.help(s))}</p>`:''}${input}${ans?`<div class="answer">${esc(ans)}</div>`:''}${ans&&d.reveal?`<button class="red wide" data-rv="step" style="min-height:56px;font-size:18px">Montrer à la voyante</button>`:''}
+    ${readBlock(d.read(s))}${d.help?`<p class="help">${esc(d.help(s))}</p>`:''}${input}${ans?`<div class="answer">${esc(ans)}</div>`:''}${ans&&d.reveal?`<button class="red wide" data-rv="step" style="min-height:56px;font-size:18px">Montrer à la voyante</button>`:''}
     ${G.phase==='game'?`<button class="wide" id="vxReplay">Rejouer la voix du conteur</button>`:''}<div id="vxBar" class="vxbar"></div><div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext&&!vxBlock()?'':'disabled'}>Suivant</button>`}</div></div>
     ${G.phase!=='end'?`<p class="note">Étape ${doneN+1} de la partie. « Retour » annule la dernière étape si tu t'es trompé.</p>`:''}`}
 function renderPlayers(){const g=G.phase!=='lobby';return `<div class="sec"><h2>Joueurs <small>${alive().length} en vie / ${G.players.length}</small></h2>

@@ -71,7 +71,7 @@ const _playSfx=playSfx;playSfx=function(k){if(k==='ours'){if(A)growl(A.C.current
    de repli avec la synthèse du navigateur. La musique baisse pendant que le conteur parle,
    les bruitages aussi ; et le conteur attend la fin d'un hurlement, du glas ou du tonnerre avant de parler. */
 var voixOn=false;
-const VX={cache:{},last:{},q:[],busy:false,cur:null};
+const VX={cache:{},last:{},q:[],busy:false,cur:null,seq:0};
 function vxHas(url){if(!(url in VX.cache))VX.cache[url]=fetch(url,{method:'HEAD'}).then(r=>r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')).catch(()=>false);return VX.cache[url]}
 async function vxFiles(p){const c=[p,1,2,3,4,5,6].map(i=>'voix/'+(i===p?p:p+'-'+i)+'.mp3');const ok=await Promise.all(c.map(vxHas));return c.filter((_,i)=>ok[i])}
 async function vxPick(item){const ps=[].concat(item);let all=[];for(const p of ps)all=all.concat(await vxFiles(p));if(!all.length)return null;
@@ -85,9 +85,9 @@ function vxPlay(f){return new Promise(res=>{const a=new Audio(f);VX.cur=a;a.volu
 function voix(items,repli,delai){if(AUD.voice===false)return;VX.q.push({items:[].concat(items||[]).filter(Boolean),repli,delai:delai||0,si:typeof P!=='undefined'?P?.tv?.si:undefined});if(VX.q.length>4)VX.q.splice(0,VX.q.length-4);if(!VX.busy)vxRun()}
 async function vxRun(){VX.busy=true;
   while(VX.q.length){const j=VX.q.shift();vxReport({busy:true,si:j.si,t:0,d:0},true);await vxSleep(Math.max(j.delai,350));let n=0;
-    const played=[];for(const it of j.items){const f=j.replay?it:await vxPick(it);if(f&&AUD.voice!==false){if(n)await vxSleep(1200);await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);window.VX_LOG?.push(f);played.push(f);await vxPlay(f);n++}}
+    const played=[];for(const it of j.items){const f=j.replay?it:await vxPick(it);if(f&&AUD.voice!==false){if(n)await vxSleep(1200);await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0,f:f.replace(/^voix\//,'').replace(/\.mp3$/,''),txt:null,seq:++VX.seq},true);window.VX_LOG?.push(f);played.push(f);await vxPlay(f);n++}}
     if(n||j.repli)VX.lastJob={files:played,repli:n?null:j.repli};
-    if(!n&&j.repli&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0},true);await new Promise(r=>say(j.repli,false,r))}}
+    if(!n&&j.repli&&AUD.voice!==false){await vxWaitSfx();voixOn=true;setMusic();vxReport({t:0,d:0,f:null,txt:j.repli,seq:++VX.seq},true);await new Promise(r=>say(j.repli,false,r))}}
   VX.busy=false;voixOn=false;setMusic();vxReport({busy:false,t:0,d:0},true)}
 const vxSleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* le conteur laisse finir hurlements, glas, tonnerre… (350 ms de marge : le bruitage arrive parfois juste après l'étape) */
