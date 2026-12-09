@@ -312,3 +312,5 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .lk b{flex-basis:100%;font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .lk.love i{font-style:normal;color:#e0645a;font-size:20px}
 .lk .gone{text-decoration:line-through;text-decoration-color:var(--blood);color:var(--mut)}
+/* écran : amoureux de Cupidon dans la liste des morts */
+#chips .heart{font-style:normal;color:#e0645a;margin-right:5px;text-decoration:none;display:inline-block}

@@ -143,7 +143,7 @@ function applyTV(){const ph=!P||P.phase==='lobby'?'lobby':P.phase==='end'?'fin':
   const mp=ph==='fin'?'jour':ph;if(mp!==prev){curPhase=mp;if(A){const t=A.C.currentTime+.3;if(mp==='nuit')howl(t,380,.8);if(mp==='jour')[523.3,659.3,784].forEach((f,i)=>bell(t+i*.4,f,.15,3));if(mp==='vote')bell(t,130.8,.35,5)}}
   $('#phTitle').textContent=ph==='fin'?'Fin de la partie':(ph==='nuit'?'Nuit ':ph==='jour'?'Jour ':'Vote · jour ')+(+tv.round||1);
   $('#phSub').textContent=ph==='fin'?(WIN[P.winner]||''):ph==='nuit'?"Le village s'endort…":ph==='jour'?'Le village se réveille':(tv.sub||'Le village délibère');
-  {const al=players.filter(p=>p.alive),dd=players.filter(p=>!p.alive);$('#chips').innerHTML=`<p class="kick">En jeu · ${al.length}</p>`+al.map(p=>`<span class="chip"><span class="n">${esc(p.name)}</span></span>`).join('')+(dd.length?`<p class="kick">Morts · ${dd.length}</p>`+dd.map(p=>`<span class="chip dead"><span class="n">${esc(p.name)}</span>${p.role?`<small>${esc(R[p.role]?.name||'')}</small>`:''}</span>`).join(''):'')}
+  {const al=players.filter(p=>p.alive),dd=players.filter(p=>!p.alive);$('#chips').innerHTML=`<p class="kick">En jeu · ${al.length}</p>`+al.map(p=>`<span class="chip"><span class="n">${esc(p.name)}</span></span>`).join('')+(dd.length?`<p class="kick">Morts · ${dd.length}</p>`+dd.map(p=>`<span class="chip dead${p.love?' love':''}"><span class="n">${p.love?'<i class="heart" title="Amoureux de Cupidon">♥</i>':''}${esc(p.name)}</span>${p.role?`<small>${esc(R[p.role]?.name||'')}</small>`:''}</span>`).join(''):'')}
   tvEnd=tv.timerLeft>0?Date.now()+tv.timerLeft:0;applyVolume();setMusic();
   const sc=vxStepChange(ph==='fin'?{}:tv);
   if(ph==='fin'){showEnd();return}
@@ -173,7 +173,7 @@ const seated=()=>[...G.players].sort((a,b)=>a.seat-b.seat);
 function freshGame(){return {gid:NET.gid,phase:'lobby',players:[],comp:{},night:0,queue:[],qi:0,nd:{},pot:{life:true,death:true},lastProt:null,lovers:null,model:null,infectUsed:false,ancienHit:false,wolfDied:false,renardOn:true,enchanted:[],corbeau:null,rusty:null,idiot:false,firstVote:true,winner:null,log:[],batch:[],hunters:[],tv:{phase:'nuit',round:0,ann:null,timerEnd:0,music:true,vol:70,voice:true}}}
 function save(){LS.set('gm_'+NET.gid,G);publishPub()}
 function publishPub(){if(!G)return;const t=G.tv;const out={v:Date.now(),phase:G.phase,winner:G.winner,
-  players:seated().map(p=>({id:p.id,name:p.name,alive:p.alive,role:(!p.alive||G.phase==='end')?p.role:null})),
+  players:seated().map(p=>({id:p.id,name:p.name,alive:p.alive,role:(!p.alive||G.phase==='end')?p.role:null,love:(!p.alive||G.phase==='end')&&!!G.lovers?.includes(p.id)})),
   comp:G.phase!=='lobby'?G.comp:null,tv:{step:G.phase==='lobby'||G.phase==='end'?null:(G.queue[G.qi]?.k||null),si:G.qi,vv:vxVariant(),phase:t.phase,round:t.round,ann:t.ann,sub:t.sub,timerLeft:t.timerEnd?Math.max(0,t.timerEnd-Date.now()):0,music:t.music,vol:t.vol,voice:t.voice}};pub('pub',out,true)}
 /* variante de réplique pour l'écran : potions restantes de la sorcière, ours, corbeau */
 function vxVariant(){const s=G.queue?.[G.qi];if(!s||G.phase!=='game')return null;
