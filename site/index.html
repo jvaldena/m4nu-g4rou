@@ -58,7 +58,7 @@
       </svg>
       <p>Un écran d'ambiance pour la télé, une télécommande pour le meneur, et les rôles distribués en secret sur le téléphone de chaque joueur. On rejoint en scannant un QR code, sans inscription.</p>
       <div class="choices">
-        <button class="choice primary" id="newTv"><b>Ouvrir l'écran de la veillée</b><span>Sur la télé ou le PC. Il affiche le code de la partie, les QR codes des joueurs et du meneur, puis l'ambiance.</span></button>
+        <button class="choice primary" id="newTv"><b>Ouvrir l'écran de la veillée</b><span>Sur la télé ou le PC. Il affiche le QR code et le code de la partie pour les joueurs, puis l'ambiance.</span></button>
         <button class="choice" id="newGm"><b>Mener sans écran</b><span>Pas de télé ? Tu crées la partie sur ton téléphone ou ton ordinateur et tu donnes le code aux joueurs.</span></button>
       </div>
       <form class="joinCode" id="joinForm" autocomplete="off">
@@ -120,15 +120,13 @@
     <div class="lobbySide">
       <h3>Joueurs arrivés <span id="lobbyCount">0</span></h3>
       <div id="lobbyList" class="lobbyList"></div>
-      <div class="gmBox"><div class="qr small" id="qrGm"></div><div><p><b>Meneur</b> : scanne ce code avec ton téléphone pour piloter la partie, ou mène depuis cet ordinateur.</p><button class="gmOpen" data-gmopen>Ouvrir le panneau du meneur</button></div></div>
     </div>
   </div>
 
   <div id="ann"><div class="card"><p id="annLabel"></p><h2 id="annNames"></h2><p id="annRoles"></p></div></div>
   <div id="flash"></div>
   <div id="gate"><div><p class="lockup gateMark"><img class="logo" src="brand/m4nu-g4rou-symbole.png" alt="m4nu" width="198" height="152"><span class="wordmark">g<i>4</i>rou</span></p><h2>La veillée des loups</h2><p>Clique pour activer le son et passer en plein écran.</p><button class="big" id="start">Lancer l'écran</button></div></div>
-  <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnGm">Meneur</button><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
-  <div id="gmPanel" class="tvPanel"><h2>Panneau du meneur</h2><p>Pilote la partie depuis cet ordinateur (dans une fenêtre à part, à garder sur ton écran) ou scanne ce code avec ton téléphone.</p><div class="qr" id="qrGm2"></div><div class="row"><button data-gmopen>Ouvrir sur ce PC</button><button id="gmCopy">Copier le lien</button><button id="closeGm">Fermer</button></div><p class="note">Ce lien donne le contrôle de la partie : ne le montre pas aux joueurs.</p></div>
+  <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnGm" data-gmopen>Meneur</button><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
   <div id="sounds"><h2>Mes sons</h2><p>Remplace les ambiances générées par tes propres fichiers MP3 libres de droits. Ils restent dans ce navigateur.</p><div id="slots"></div><div class="slot voiceRow"><b>Voix du conteur</b><select id="voiceSel" aria-label="Voix du conteur"></select><button id="voiceTest">Écouter</button></div><p class="note">Les voix dépendent de l’appareil. Les plus naturelles sont celles marquées « Natural » dans Edge, ou « Google » dans Chrome.</p><button id="closeSounds">Fermer</button></div>
 </section>
 

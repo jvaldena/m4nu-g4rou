@@ -106,10 +106,9 @@ function renderVoices(){const sel=$('#voiceSel');if(!sel)return;const vs=frVoice
 try{speechSynthesis.onvoiceschanged=renderVoices}catch(e){}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
 async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv'));LS.set('last',link('tv'));
-  $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#qrGm2').innerHTML=qrSvg(link('gm'));$('#tvHost').textContent=location.host||'g4rou.m4nu.fr';
-  $$('[data-gmopen]').forEach(b=>b.onclick=openGm);$('#btnGm').onclick=()=>{$('#gmPanel').classList.toggle('on');$('#sounds').classList.remove('on')};$('#closeGm').onclick=()=>$('#gmPanel').classList.remove('on');
-  $('#gmCopy').onclick=()=>{const l=link('gm');navigator.clipboard?.writeText(l).then(()=>toast('Lien meneur copié'),()=>toast(l))};
-  $('#btnSounds').onclick=()=>{$('#sounds').classList.toggle('on');$('#gmPanel').classList.remove('on')};renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
+  $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#tvHost').textContent=location.host||'g4rou.m4nu.fr';
+  $$('[data-gmopen]').forEach(b=>b.onclick=openGm);
+  $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
   const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#v-tv').requestFullscreen?.().catch(()=>{})}catch(e){}};
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV();if(!P||P.phase==='lobby')voix(['lobby-accueil'],null,1500)};
   setInterval(()=>{if(A&&(!P||P.phase==='lobby')&&!VX.busy)voix([['lobby-accueil','lobby-attente']])},150000);
@@ -336,9 +335,8 @@ function renderGM(){const m=$('#gmMain');if(!G)return;
 function renderSetup(){const n=G.players.length,t=compTotal(),wolves=Object.entries(G.comp).filter(([r])=>WOLF_ROLES.includes(r)).reduce((a,[,k])=>a+k,0);
   const ok=n>=4&&t===n&&wolves>0;const camp=(team,label,color)=>`<p class="camp"><i style="background:${color}"></i>${label}</p>`+ROLES.filter(r=>r.team===team).map(r=>{const c=G.comp[r.id]||0;return `<div class="rl"><div><b>${esc(r.name)}</b><span>${esc(r.gm)}</span></div><div class="cnt"><button data-cm="${r.id}" aria-label="Retirer ${esc(r.name)}" ${c?'':'disabled'}>−</button><output>${c}</output><button data-cp="${r.id}" aria-label="Ajouter ${esc(r.name)}" ${c>=r.max?'disabled':''}>+</button></div></div>`}).join('');
   return `<div class="sec"><h2>Joueurs <small>${n} inscrit${n>1?'s':''}</small></h2>
-    <p class="help">Les joueurs scannent le QR code affiché sur l'écran (ou celui-ci), ou vont sur ${esc(location.host||'g4rou.m4nu.fr')} et tapent le code de la partie. Aucune inscription.</p>
+    <p class="help">Les joueurs scannent le QR code affiché sur l'écran, ou vont sur ${esc(location.host||'g4rou.m4nu.fr')} et tapent le code de la partie. Aucune inscription.</p>
     <p class="gmCodeLine">Code de la partie : <b id="gmCode">${esc(NET.code||'…')}</b></p>
-    <details ${matchMedia('(min-width:900px)').matches?'open':''}><summary style="cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center">Afficher le QR code des joueurs ici</summary><div class="qrInline">${qrSvg(link('p'))}</div><p class="note" style="text-align:center">Code : ${esc(NET.code||'…')}</p></details>
     <div>${seated().map(p=>`<div class="plr"><span class="seat">${p.seat+1}</span><span class="nm">${esc(p.name)}${p.manual?' <span class="tag t-village">sans tél.</span>':''}</span><div class="acts"><button data-rm="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">Retirer</button></div></div>`).join('')||'<p class="note">En attente des joueurs…</p>'}</div>
     <div class="row" style="margin-top:8px"><input type="text" id="manName" placeholder="Joueur sans téléphone" maxlength="24" aria-label="Nom du joueur sans téléphone"><button id="manAdd">Ajouter</button></div></div>
    <div class="sec"><h2>Composition</h2><div class="total"><div class="bar ${ok?'ok':t!==n?'bad':''}"><span>${t} carte${t>1?'s':''} pour ${n} joueur${n>1?'s':''}</span><span>${ok?'Prêt':t<n?`Ajoute ${n-t}`:t>n?`Retire ${t-n}`:n<4?'4 joueurs minimum':'Il faut un loup'}</span></div></div>
