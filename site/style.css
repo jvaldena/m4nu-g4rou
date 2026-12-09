@@ -279,12 +279,8 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .rolesLink{color:var(--blood);font-weight:700}
 /* panneau du meneur sur l'écran TV */
 .code .host{letter-spacing:0;color:var(--pink);font-size:1em;font-family:var(--sans)}
-.gmBox .gmOpen{margin-top:8px;background:transparent;border-color:var(--pink);color:var(--pink);min-height:38px;font-size:14px}
-.tvPanel{position:absolute;right:12px;bottom:64px;z-index:6;width:min(440px,92vw);background:var(--paper) var(--grain);color:var(--pink);border:2px solid var(--pink);box-shadow:6px 6px 0 rgba(0,0,0,.5);padding:18px;display:none}
-.tvPanel.on{display:block}
-.tvPanel h2{font-size:30px;margin:0 0 6px}.tvPanel p{color:var(--pmut);font-size:14px;margin:0 0 12px}
-.tvPanel .qr{width:200px;margin:0 auto 12px;background:#fff;padding:6px}.tvPanel .qr svg{width:100%;height:auto;display:block}
-.tvPanel button{background:transparent;border-color:var(--pink);color:var(--pink)}
+.gmBox{flex-direction:column;align-items:flex-start;gap:6px}.gmBox p{margin:0}
+.gmBox .gmOpen{background:transparent;border-color:var(--pink);color:var(--pink);min-height:38px;font-size:14px}
 /* meneur : code de la partie, et écran large (PC) */
 .gmCodeLine{margin:6px 0;font-size:16px}.gmCodeLine b{font:800 24px var(--serif);letter-spacing:.16em;color:var(--gold)}
 @media(min-width:900px){#v-gm{max-width:760px}.tabs{max-width:760px;margin:0 auto;border-left:2px solid var(--line);border-right:2px solid var(--line)}}
