@@ -359,10 +359,16 @@ function renderStep(){const s=cur();if(!s)return '<p>…</p>';const d=STEPS[s.k]
     <h2>${esc(d.title(s))}</h2>${who?`<p class="who">Joué par : <b>${esc(who)}</b></p>`:''}
     ${readBlock(d.read(s))}${d.help?`<p class="help">${esc(d.help(s))}</p>`:''}${input}${ans?`<div class="answer">${esc(ans)}</div>`:''}${ans&&d.reveal?`<button class="red wide" data-rv="step" style="min-height:56px;font-size:18px">Montrer à la voyante</button>`:''}
     ${G.phase==='game'?`<button class="wide" id="vxReplay">Rejouer la voix du conteur</button>`:''}<div id="vxBar" class="vxbar"></div><div class="navBtns"><button id="prev" ${hist.length?'':'disabled'} aria-label="Étape précédente">Retour</button>${d.last?`<button class="gold" id="again">Nouvelle partie, mêmes joueurs</button>`:`<button class="gold" id="next" ${canNext&&!vxBlock()?'':'disabled'}>Suivant</button>`}</div></div>
-    ${G.phase!=='end'?`<p class="note">Étape ${doneN+1} de la partie. « Retour » annule la dernière étape si tu t'es trompé.</p>`:''}`}
-function renderPlayers(){const g=G.phase!=='lobby';return `<div class="sec"><h2>Joueurs <small>${alive().length} en vie / ${G.players.length}</small></h2>
+    ${linksBox()}${G.phase!=='end'?`<p class="note">Étape ${doneN+1} de la partie. « Retour » annule la dernière étape si tu t'es trompé.</p>`:''}`}
+/* liens secrets de la partie, rappelés au meneur : amoureux de Cupidon, modèle de l'enfant sauvage, joueurs charmés */
+function linksBox(){if(!G||G.phase==='lobby')return '';const who=id=>{const p=byId(id);return p?`<span class="${p.alive?'':'gone'}">${esc(p.name)}</span>`:'?'};const rows=[];
+  if(G.lovers?.length===2)rows.push(`<p class="lk love"><b>Amoureux (Cupidon)</b>${who(G.lovers[0])}<i aria-hidden="true">♥</i>${who(G.lovers[1])}</p>`);
+  if(G.model){const e=G.players.find(p=>p.role==='enfant_sauvage');rows.push(`<p class="lk"><b>Modèle de l'enfant sauvage</b>${e?who(e.id)+' → ':''}${who(G.model)}</p>`)}
+  if(G.enchanted?.length)rows.push(`<p class="lk"><b>Charmés (flûte)</b>${G.enchanted.map(who).join(', ')}</p>`);
+  return rows.length?`<div class="sec links"><h2>Liens secrets</h2>${rows.join('')}</div>`:''}
+function renderPlayers(){const g=G.phase!=='lobby';return `${linksBox()}<div class="sec"><h2>Joueurs <small>${alive().length} en vie / ${G.players.length}</small></h2>
   <p class="help">L'ordre correspond à la place autour de la table (utile pour le renard, le montreur d'ours, le chevalier). Ajuste-le avec les flèches.</p>
-  ${seated().map(p=>{const r=R[p.role];const team=p.wolf?'loups':r?.team;const flags=[G.lovers?.includes(p.id)?'amoureux':'',G.enchanted.includes(p.id)?'charmé':'',p.wolf&&!WOLF_ROLES.includes(p.role)?'loup':''].filter(Boolean);
+  ${seated().map(p=>{const r=R[p.role];const team=p.wolf?'loups':r?.team;const flags=[G.lovers?.includes(p.id)?'♥ amoureux de '+nm(G.lovers.find(i=>i!==p.id)):'',G.enchanted.includes(p.id)?'charmé':'',p.wolf&&!WOLF_ROLES.includes(p.role)?'loup':''].filter(Boolean);
     return `<div class="plr ${p.alive?'':'dead'}"><span class="seat">${p.seat+1}</span><span class="nm">${esc(p.name)}${g&&r?` <span class="tag t-${team}">${esc(r.name)}</span>`:''}<span class="rn">${p.alive?'':'Mort · '+esc(p.cause||'')} ${flags.map(esc).join(' · ')}</span></span>
     <div class="acts"><button data-up="${esc(p.id)}" aria-label="Monter">↑</button><button data-dn="${esc(p.id)}" aria-label="Descendre">↓</button>${g?`<button data-tk="${esc(p.id)}">${p.alive?'Tuer':'Ranimer'}</button>`:''}</div></div>
     ${g&&p.manual?`<button data-rv="${esc(p.id)}" style="font-size:14px;color:var(--gold);min-height:40px;margin:4px 0 8px">Montrer son rôle à ${esc(p.name)}</button>`:''}`}).join('')}</div>
