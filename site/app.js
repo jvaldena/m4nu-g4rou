@@ -31,18 +31,51 @@ async function netStart(){NET.ck=await importKey();let c=null;
   NET.subs.forEach(s=>c.subscribe(topic(s.pat),{qos:1}));setNet(true);return true}
 function sub(pat,fn){NET.subs.push({pat,fn});if(NET.client&&NET.up)NET.client.subscribe(topic(pat),{qos:1})}
 async function pub(s,o,retain=false){if(!NET.client)return;NET.client.publish(topic(s),await enc(o),{qos:1,retain})}
+/* Code de partie à taper (sans QR) : 6 caractères tirés de la clé. L'invitation {g,k,b} est publiée (retenue) sur un sujet
+   et chiffrée avec une clé dérivée du code par PBKDF2 : le code n'apparaît jamais en clair sur le broker. */
+const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function joinCode(){if(!crypto.subtle||!NET.key)return null;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('g4rou-code:'+NET.key)));return [...h.slice(0,6)].map(x=>CODE_ABC[x%32]).join('')}
+const cleanCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function codeKeys(code){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('g4rou-invite-v1'),iterations:120000,hash:'SHA-256'},base,384));
+  return {topic:'veillee-loups/v1/code/'+[...bits.slice(0,8)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',bits.slice(16,48),'AES-GCM',false,['encrypt','decrypt'])}}
+async function publishInvite(){try{const code=await joinCode();if(!code||!NET.client)return code;const ck=await codeKeys(code);const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck.key,new TextEncoder().encode(JSON.stringify({g:NET.gid,k:NET.key,b:NET.b}))));
+  NET.client.publish(ck.topic,'E'+b64u.enc(iv)+'.'+b64u.enc(ct),{qos:1,retain:true});return code}catch(e){return null}}
+/* côté joueur : cherche l'invitation sur tous les brokers en parallèle, renvoie {g,k,b} ou null */
+async function findInvite(code){const ck=await codeKeys(code);
+  return new Promise(done=>{let left=BROKERS.length,found=false;const cs=[];
+    const fin=(o,i)=>{if(found)return;if(o){found=true;cs.forEach(c=>{try{c.end(true)}catch(e){}});done(Object.assign(o,{b:i}));return}if(--left===0)done(null)};
+    BROKERS.forEach(async(url,i)=>{const c=await tryBroker(url,6000);if(!c){fin(null,i);return}cs.push(c);if(found){try{c.end(true)}catch(e){}return}
+      const t=setTimeout(()=>{try{c.end(true)}catch(e){}fin(null,i)},3000);
+      c.on('message',async(tp,pl)=>{if(tp!==ck.topic)return;try{const [a,b]=pl.toString().slice(1).split('.');
+        const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u.dec(a)},ck.key,b64u.dec(b))));if(o&&o.g&&o.k){clearTimeout(t);fin(o,i)}}catch(e){}});
+      c.subscribe(ck.topic,{qos:1})})})}
 function setNet(up,msg){NET.up=up;const txt=msg||(up?'Synchro active':'Reconnexion…');['#tvSt','#gmSt'].forEach(s=>{const e=$(s);if(e)e.textContent=txt});['#tvDot','#gmDot'].forEach(s=>{const e=$(s);if(e)e.classList.toggle('ok',up)});const pd=$('#plNet');if(pd)pd.textContent=up?'':'Reconnexion…'}
 
 /* ===================== ROUTAGE ===================== */
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function newGame(r){NET.gid=rid(6);NET.key=b64u.enc(crypto.getRandomValues(new Uint8Array(16)));NET.b=null;return r}
 async function boot(){const h=HP();
+  if(h.get('r')==='roles'&&!h.get('g'))return startRoles();
   if(!h.get('g')){show('v-home');homeArt();const last=LS.get('last',null);if(last)$('#resume').innerHTML=`Partie en cours : <a href="${esc(last)}" style="color:var(--gold)">reprendre</a>`;return}
   NET.gid=h.get('g');NET.key=h.get('k');NET.b=h.get('b')!=null&&h.get('b')!==''?+h.get('b'):null;const r=h.get('r');
-  if(r==='tv')return startTV();if(r==='gm')return startGM();return startPlayer()}
+  if(r==='tv')return startTV();if(r==='gm')return startGM();if(r==='roles')return startRoles();return startPlayer()}
 $('#newTv').onclick=async()=>{newGame();show('v-tv');setNet(false,'Recherche du serveur…');await netStart();location.hash=new URL(link('tv')).hash;LS.set('last',link('tv'));};
 $('#newGm').onclick=async()=>{newGame();show('v-gm');setNet(false,'Recherche du serveur…');await netStart();location.hash=new URL(link('gm')).hash;LS.set('last',link('gm'));};
 addEventListener('hashchange',()=>location.reload());
+$('#joinForm').onsubmit=async e=>{e.preventDefault();const msg=t=>$('#joinMsg').textContent=t,code=cleanCode($('#codeIn').value),btn=$('#codeGo');
+  if(code.length!==6){msg('Le code de la partie fait 6 caractères (lettres et chiffres).');$('#codeIn').focus();return}
+  if(!crypto.subtle){msg('Ce navigateur ne peut pas rejoindre par code : scanne le QR code.');return}
+  btn.disabled=true;msg('Recherche de la partie…');let inv=null;try{inv=await findInvite(code)}catch(e){}
+  if(!inv){btn.disabled=false;msg('Aucune partie trouvée avec ce code. Vérifie-le auprès du meneur, ou que l’écran de la veillée est bien ouvert.');return}
+  msg('Partie trouvée !');location.hash=new URLSearchParams({g:inv.g,k:inv.k,b:inv.b,r:'p'}).toString()};
+/* ouvre le panneau du meneur dans une fenêtre à part (l'écran de la veillée reste affiché sur la télé) */
+function openGm(){const w=window.open(link('gm'),'g4rou-meneur','popup=yes,width=560,height=920');if(!w)location.href=link('gm')}
+
+/* publie l'invitation par code (et la republie à chaque reconnexion), puis affiche le code */
+async function shareCode(){NET.code=await joinCode();const show=()=>{$$('#gameCode,#gmCode').forEach(e=>e.textContent=NET.code||'indisponible')};show();
+  if(NET.client){await publishInvite();NET.client.on('connect',publishInvite)}}
 
 /* ===================== ÉCRAN ===================== */
 let P=null,joins={},lastAnn=null,tvEnd=0,annTimer=0;
@@ -73,14 +106,16 @@ function renderVoices(){const sel=$('#voiceSel');if(!sel)return;const vs=frVoice
 try{speechSynthesis.onvoiceschanged=renderVoices}catch(e){}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a.at(-1);
 async function startTV(){show('v-tv');buildScene();window.CHARS?.init($('#v-tv'));LS.set('last',link('tv'));
-  $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#gameCode').textContent=NET.gid;
-  $('#btnSounds').onclick=()=>$('#sounds').classList.toggle('on');renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
+  $('#qrPlayers').innerHTML=qrSvg(link('p'));$('#qrGm').innerHTML=qrSvg(link('gm'));$('#qrGm2').innerHTML=qrSvg(link('gm'));$('#tvHost').textContent=location.host||'g4rou.m4nu.fr';
+  $$('[data-gmopen]').forEach(b=>b.onclick=openGm);$('#btnGm').onclick=()=>{$('#gmPanel').classList.toggle('on');$('#sounds').classList.remove('on')};$('#closeGm').onclick=()=>$('#gmPanel').classList.remove('on');
+  $('#gmCopy').onclick=()=>{const l=link('gm');navigator.clipboard?.writeText(l).then(()=>toast('Lien meneur copié'),()=>toast(l))};
+  $('#btnSounds').onclick=()=>{$('#sounds').classList.toggle('on');$('#gmPanel').classList.remove('on')};renderVoices();$('#voiceSel').onchange=e=>{LS.set('voice',e.target.value);say('La nuit tombe sur le village.',true)};$('#voiceTest').onclick=()=>say('Au lever du jour, le village pleure. Cette nuit, les loups ont frappé.',true);$('#closeSounds').onclick=()=>$('#sounds').classList.remove('on');
   const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():$('#v-tv').requestFullscreen?.().catch(()=>{})}catch(e){}};
   $('#btnFs').onclick=fs;$('#start').onclick=()=>{initAudio();A.C.resume();$('#gate').style.display='none';if(!document.fullscreenElement)fs();applyTV();if(!P||P.phase==='lobby')voix(['lobby-accueil'],null,1500)};
   setInterval(()=>{if(A&&(!P||P.phase==='lobby')&&!VX.busy)voix([['lobby-accueil','lobby-attente']])},150000);
   $('#btnQuit').onclick=()=>{location.href=BASE};
   window.onVx=st=>pub('vx',st);let vxrLast='';sub('vxr',d=>{if(d&&d.id&&d.id!==vxrLast){vxrLast=d.id;vxReplay()}});sub('pub',d=>{P=d;applyTV()});sub('sfx',d=>{if(d&&typeof d.k==='string'){playSfx(d.k);window.CHARS?.sfx(d.k)}});sub('j/+',(d,s)=>{if(d&&d.name){joins[s.slice(2)]=String(d.name).slice(0,24);applyTV()}});
-  applyTV();await netStart();
+  applyTV();await netStart();shareCode();
   setInterval(()=>{const l=tvEnd?Math.max(0,Math.ceil((tvEnd-Date.now())/1000)):0;const t=$('#tvTimer');t.textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'';t.classList.toggle('low',l>0&&l<=10);if(tvEnd&&!l){tvEnd=0;if(A)bell(A.C.currentTime,196,.4,4);if(tvPrevL>0)voix(['jour-minuteur-fin'],'Le temps est écoulé !')}
     if(tvPrevL>60&&l<=60&&l>30)voix(['jour-minuteur-1min'],'Plus qu’une minute !');if(tvPrevL>30&&l<=30&&l>0)voix(['jour-minuteur-30s'],'Trente secondes !');tvPrevL=l},500)}
 let tvPrevL=0;
@@ -292,7 +327,7 @@ async function startGM(){show('v-gm');LS.set('last',link('gm'));G=LS.get('gm_'+N
     if(G.phase!=='lobby'){return}
     G.players.push({id:pid,name,seat:G.players.length?Math.max(...G.players.map(q=>q.seat))+1:0,alive:true,role:null});toast(name+' a rejoint la partie');save();renderGM()});
   $('#gmTabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;$$('#gmTabs button').forEach(x=>x.classList.toggle('on',x===b));renderGM();scrollTo(0,0)};
-  renderGM();await netStart();save();if(G.phase!=='lobby')sendAllPriv();
+  renderGM();await netStart();save();shareCode();if(G.phase!=='lobby')sendAllPriv();
   setInterval(()=>{if(G.tv.timerEnd){if(Date.now()>G.tv.timerEnd){G.tv.timerEnd=0;save()}else publishPub();const t=$('#gmTimer');if(t)t.textContent=timerTxt()}},1000)}
 function timerTxt(){const l=G.tv.timerEnd?Math.max(0,Math.ceil((G.tv.timerEnd-Date.now())/1000)):0;return l?`Il reste ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'Aucun minuteur'}
 function timerBtns(){return `<div class="row">${[1,2,3,5].map(m=>`<button data-timer="${m*60}">${m} min</button>`).join('')}<button data-timer="0">Stop</button></div><p class="note" id="gmTimer">${timerTxt()}</p>`}
@@ -301,8 +336,9 @@ function renderGM(){const m=$('#gmMain');if(!G)return;
 function renderSetup(){const n=G.players.length,t=compTotal(),wolves=Object.entries(G.comp).filter(([r])=>WOLF_ROLES.includes(r)).reduce((a,[,k])=>a+k,0);
   const ok=n>=4&&t===n&&wolves>0;const camp=(team,label,color)=>`<p class="camp"><i style="background:${color}"></i>${label}</p>`+ROLES.filter(r=>r.team===team).map(r=>{const c=G.comp[r.id]||0;return `<div class="rl"><div><b>${esc(r.name)}</b><span>${esc(r.gm)}</span></div><div class="cnt"><button data-cm="${r.id}" aria-label="Retirer ${esc(r.name)}" ${c?'':'disabled'}>−</button><output>${c}</output><button data-cp="${r.id}" aria-label="Ajouter ${esc(r.name)}" ${c>=r.max?'disabled':''}>+</button></div></div>`}).join('');
   return `<div class="sec"><h2>Joueurs <small>${n} inscrit${n>1?'s':''}</small></h2>
-    <p class="help">Les joueurs scannent le QR code affiché sur l'écran (ou celui-ci) et entrent leur prénom. Aucune inscription.</p>
-    <details><summary style="cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center">Afficher le QR code des joueurs ici</summary><div class="qrInline">${qrSvg(link('p'))}</div><p class="note" style="text-align:center">Code : ${esc(NET.gid)}</p></details>
+    <p class="help">Les joueurs scannent le QR code affiché sur l'écran (ou celui-ci), ou vont sur ${esc(location.host||'g4rou.m4nu.fr')} et tapent le code de la partie. Aucune inscription.</p>
+    <p class="gmCodeLine">Code de la partie : <b id="gmCode">${esc(NET.code||'…')}</b></p>
+    <details ${matchMedia('(min-width:900px)').matches?'open':''}><summary style="cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center">Afficher le QR code des joueurs ici</summary><div class="qrInline">${qrSvg(link('p'))}</div><p class="note" style="text-align:center">Code : ${esc(NET.code||'…')}</p></details>
     <div>${seated().map(p=>`<div class="plr"><span class="seat">${p.seat+1}</span><span class="nm">${esc(p.name)}${p.manual?' <span class="tag t-village">sans tél.</span>':''}</span><div class="acts"><button data-rm="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">Retirer</button></div></div>`).join('')||'<p class="note">En attente des joueurs…</p>'}</div>
     <div class="row" style="margin-top:8px"><input type="text" id="manName" placeholder="Joueur sans téléphone" maxlength="24" aria-label="Nom du joueur sans téléphone"><button id="manAdd">Ajouter</button></div></div>
    <div class="sec"><h2>Composition</h2><div class="total"><div class="bar ${ok?'ok':t!==n?'bad':''}"><span>${t} carte${t>1?'s':''} pour ${n} joueur${n>1?'s':''}</span><span>${ok?'Prêt':t<n?`Ajoute ${n-t}`:t>n?`Retire ${t-n}`:n<4?'4 joueurs minimum':'Il faut un loup'}</span></div></div>
@@ -338,7 +374,9 @@ function renderAmbiance(){const t=G.tv;return `<div class="sec"><h2>Écran</h2><
    <div class="row" style="margin-top:10px"><label class="ck"><input type="checkbox" id="mus" ${t.music?'checked':''}> Musique</label><input type="range" id="vol" min="0" max="100" value="${t.vol}" aria-label="Volume"><label class="ck"><input type="checkbox" id="voi" ${t.voice?'checked':''}> Voix</label></div></div>
   <div class="sec"><h2>Minuteur</h2>${timerBtns()}</div>
   <div class="sec"><h2>Message à l'écran</h2><div class="row"><input type="text" id="msg" maxlength="80" placeholder="Ex. : Silence dans le village !" aria-label="Message"><button class="gold" id="msgGo">Afficher</button></div><div class="row" style="margin-top:8px"><button id="annHide">Masquer l'annonce</button></div></div>
-  <div class="sec"><h2>Partie</h2><p class="help">Lien meneur (pour reprendre sur un autre téléphone) et lien de l'écran :</p><div class="row"><button id="cpGm">Copier le lien meneur</button><button id="cpTv">Copier le lien écran</button></div>
+  <div class="sec"><h2>Partie</h2><p class="gmCodeLine">Code de la partie : <b id="gmCode">${esc(NET.code||'…')}</b></p><p class="help">Lien meneur (pour reprendre sur un autre appareil) et lien de l'écran :</p><div class="row"><button id="cpGm">Copier le lien meneur</button><button id="cpTv">Copier le lien écran</button></div>
+   <div class="row" style="margin-top:8px"><button id="openTv">Ouvrir l'écran de la veillée</button><button id="openRoles">Voir les rôles de la partie</button></div>
+   <details><summary style="cursor:pointer;color:var(--gold);min-height:44px;display:flex;align-items:center">Continuer sur un autre appareil (QR code du meneur)</summary><div class="qrInline">${qrSvg(link('gm'))}</div><p class="note" style="text-align:center">Ce QR code donne le contrôle de la partie : ne le montre pas aux joueurs.</p></details>
    ${G.phase!=='lobby'?`<button class="wide" id="restart" style="margin-top:8px">Arrêter et revenir à la composition</button>`:''}</div>`}
 function showReveal(o){const r=R[o.role]||{name:o.role,desc:''};const el=document.createElement('div');el.id='reveal';el.setAttribute('role','dialog');el.setAttribute('aria-label','Rôle à montrer');
   el.innerHTML=`<div class="roleCard shown ${esc(o.team||r.team)}">${EMB[o.team||r.team]||''}<p class="rplayer">${esc(o.name)}</p><p class="rname">${esc(r.name)}</p>${o.desc?`<p class="rdesc">${esc(r.desc)}</p>`:''}${o.extra?`<p class="extra">${esc(o.extra)}</p>`:''}</div><p class="note">Touche l’écran pour fermer</p>`;
@@ -366,6 +404,7 @@ document.addEventListener('click',e=>{if(!G||!$('#v-gm').classList.contains('on'
   if(ds.sfx){sfx(ds.sfx);return}
   if(b.id==='msgGo'){const v=$('#msg').value.trim();if(v){announce('msg',{text:v});save();$('#msg').value=''}return}
   if(b.id==='annHide'){G.tv.ann=null;save();return}
+  if(b.id==='openTv'||b.id==='openRoles'){window.open(link(b.id==='openTv'?'tv':'roles'),'_blank');return}
   if(b.id==='cpGm'||b.id==='cpTv'){const l=link(b.id==='cpGm'?'gm':'tv');navigator.clipboard?.writeText(l).then(()=>toast('Lien copié'),()=>toast(l));return}
   if(b.id==='restart'){if(b.dataset.arm){resetGame();return}b.dataset.arm=1;b.textContent='Touche encore pour confirmer';setTimeout(()=>{b.textContent='Arrêter et revenir à la composition';delete b.dataset.arm},4000);return}
 });
@@ -392,8 +431,25 @@ function renderPl(){const m=$('#plMain');
   else{const r=R[PRIV.role]||{name:PRIV.role,desc:''},team=PRIV.team||r.team;const dead=meP&&!meP.alive;
     body+=`<div class="status ${dead?'dead':''}">${P.phase==='end'?esc(WIN[P.winner]||'Partie terminée'):dead?'Tu es mort. Reste silencieux et profite du spectacle.':'Tu es en vie. Garde ton rôle secret !'}</div>
     <div class="roleCard ${shown?'shown '+team:''}" id="card" role="button" tabindex="0" aria-label="Afficher ou masquer mon rôle">${shown?`${EMB[team]||''}<p class="rname">${esc(r.name)}</p><p class="rdesc">${esc(r.desc)}</p>${(PRIV.extra||[]).map(x=>`<p class="extra">${esc(x)}</p>`).join('')}<p class="note">Touche pour cacher</p>`:`${BACK}<p class="rname">Ton rôle</p><p class="rdesc">Touche la carte pour la retourner, à l’abri des regards.</p>`}</div>`}
+  body+=`<a class="plRoles" href="${esc(link('roles'))}">${P&&P.comp?'Les rôles de cette partie':'Tous les rôles du jeu'}</a>`;
   m.innerHTML=body;const c=$('#card');if(c){c.onclick=()=>{shown=!shown;clearTimeout(hideT);if(shown)hideT=setTimeout(()=>{shown=false;renderPl()},12000);renderPl()}}
   const rn=$('#plRename');if(rn)rn.onclick=()=>{ME=null;LS.del('me_'+NET.gid);renderPl()};setNet(NET.up)}
+/* ===================== PAGE DES RÔLES ===================== */
+const TEAMS=[['loups','Camp des loups'],['village','Camp du village'],['solo','Rôles solitaires']];
+const TEAM_LBL=Object.fromEntries(TEAMS);
+function startRoles(){show('v-roles');document.title='Les 25 rôles du Loup-Garou · g4rou';scrollTo(0,0);
+  $('#rolesBack').onclick=()=>{if(history.length>1)history.back();else location.href=BASE};renderRoles();
+  if(NET.gid&&NET.key){sub('pub',d=>{P=d;renderRoles()});netStart()}}
+function renderRoles(){const comp=P&&P.comp?P.comp:null,inGame=id=>comp&&comp[id]>0;
+  const card=(r,n)=>`<article class="roleItem t-${r.team}${n?' inGame':''}"><h3>${esc(r.name)}${n?`<span class="nb">${n>1?'×'+n:'dans la partie'}</span>`:''}</h3><p class="team">${esc(TEAM_LBL[r.team])}</p><p>${esc(r.desc)}</p></article>`;
+  let g='';if(NET.gid){if(!P)g=`<p class="note">Connexion à la partie…</p>`;
+    else if(!comp)g=`<div class="rolesBox"><h2>Dans cette partie</h2><p>La composition sera dévoilée ici dès que le meneur aura distribué les rôles.</p></div>`;
+    else{const list=ROLES.filter(r=>inGame(r.id)),tot=list.reduce((a,r)=>a+comp[r.id],0);
+      g=`<div class="rolesBox"><h2>Dans cette partie <small>${tot} carte${tot>1?'s':''}</small></h2><div class="roleGrid">${list.map(r=>card(r,comp[r.id])).join('')}</div></div>`}}
+  $('#rolesGame').innerHTML=g;
+  $('#rolesAll').innerHTML=`<p class="intro">${comp?'Tous les rôles du jeu. Ceux de la partie sont marqués.':'Le meneur choisit la composition parmi ces 25 rôles. Chaque joueur reçoit sa carte en secret sur son téléphone.'}</p>`+
+    TEAMS.map(([t,l])=>`<h2 class="campTitle t-${t}">${l}</h2><div class="roleGrid">${ROLES.filter(r=>r.team===t).map(r=>card(r,inGame(r.id)?comp[r.id]:0)).join('')}</div>`).join('')}
+
 function joinGame(){const v=$('#plName').value.trim().slice(0,24);if(!v){$('#plName').focus();return}const old=LS.get('me_'+NET.gid,null);ME={pid:old?.pid||('p'+rid(10).toLowerCase()),name:v};LS.set('me_'+NET.gid,ME);
   sub('p/'+ME.pid,d=>{PRIV=d;renderPl()});pub('j/'+ME.pid,{pid:ME.pid,name:ME.name},true);renderPl()}
 

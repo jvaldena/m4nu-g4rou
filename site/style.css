@@ -267,3 +267,50 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .read.live::before{content:"Le conteur dit"}
 .read.live p{margin:0 0 8px}.read.live p:last-child{margin:0}
 .read.live p.past{font-size:15px;opacity:.55}
+
+/* rejoindre avec le code de la partie (accueil) */
+.joinCode{margin-top:18px;padding-top:16px;border-top:1px dashed var(--pmut);display:grid;gap:8px;max-width:560px}
+.joinCode label{display:grid;gap:2px}.joinCode label b{font:800 22px/1.1 var(--serif)}.joinCode label span{color:var(--pmut)}
+.joinRow{display:flex;gap:8px;flex-wrap:wrap}
+.joinRow input{flex:1 1 180px;background:var(--paper2);border:2px solid var(--pink);color:var(--pink);font:800 22px var(--serif);letter-spacing:.18em;text-transform:uppercase;border-radius:2px}
+.joinRow input::placeholder{font:500 17px var(--sans);letter-spacing:0;text-transform:none;color:var(--pmut)}
+.joinRow button{background:var(--pink);color:var(--paper);border:2px solid var(--pink);border-radius:2px;min-height:48px;padding:8px 20px}
+.joinCode .note{color:var(--blood);min-height:1.4em}
+.rolesLink{color:var(--blood);font-weight:700}
+/* panneau du meneur sur l'écran TV */
+.code .host{letter-spacing:0;color:var(--pink);font-size:1em;font-family:var(--sans)}
+.gmBox .gmOpen{margin-top:8px;background:transparent;border-color:var(--pink);color:var(--pink);min-height:38px;font-size:14px}
+.tvPanel{position:absolute;right:12px;bottom:64px;z-index:6;width:min(440px,92vw);background:var(--paper) var(--grain);color:var(--pink);border:2px solid var(--pink);box-shadow:6px 6px 0 rgba(0,0,0,.5);padding:18px;display:none}
+.tvPanel.on{display:block}
+.tvPanel h2{font-size:30px;margin:0 0 6px}.tvPanel p{color:var(--pmut);font-size:14px;margin:0 0 12px}
+.tvPanel .qr{width:200px;margin:0 auto 12px;background:#fff;padding:6px}.tvPanel .qr svg{width:100%;height:auto;display:block}
+.tvPanel button{background:transparent;border-color:var(--pink);color:var(--pink)}
+/* meneur : code de la partie, et écran large (PC) */
+.gmCodeLine{margin:6px 0;font-size:16px}.gmCodeLine b{font:800 24px var(--serif);letter-spacing:.16em;color:var(--gold)}
+@media(min-width:900px){#v-gm{max-width:760px}.tabs{max-width:760px;margin:0 auto;border-left:2px solid var(--line);border-right:2px solid var(--line)}}
+/* joueur : lien vers les rôles */
+.plRoles{color:var(--gold);font-weight:700;text-align:center;padding:10px;min-height:44px}
+/* page des rôles */
+#v-roles{background:var(--paper) var(--grain);color:var(--pink);min-height:100vh}
+.rolesPage{max-width:1000px;margin:0 auto;padding:clamp(16px,4vw,44px) max(4vw,16px) 48px}
+.rolesHead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid var(--pink);padding-bottom:10px}
+.rolesHead .lockup{font-size:34px;color:var(--pink);text-decoration:none}
+.rolesHead button{background:transparent;border:2px solid var(--pink);color:var(--pink);border-radius:2px}
+.rolesPage h1{font-size:clamp(36px,6vw,64px);margin:22px 0 10px}
+.rolesPage .intro{color:var(--pmut);max-width:62ch}
+.rolesPage .note{color:var(--pmut)}
+.rolesBox{border:2px solid var(--pink);outline:1px solid var(--pink);outline-offset:4px;padding:16px;margin:16px 4px 26px}
+.rolesBox h2{font-size:28px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rolesBox h2 small{font:600 15px var(--sans);color:var(--pmut)}
+.rolesBox>p{color:var(--pmut);margin:0}
+.campTitle{color:var(--pink);font-size:26px;margin:26px 0 10px;padding-left:12px;border-left:8px solid}
+.campTitle.t-loups{border-color:var(--wolf)}.campTitle.t-village{border-color:var(--vil)}.campTitle.t-solo{border-color:var(--solo)}
+.roleGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.roleItem{color:var(--pink);border:1.5px solid var(--pink);border-left-width:6px;border-radius:2px;padding:12px 14px;background:var(--paper)}
+.roleItem.t-loups{border-left-color:var(--wolf)}.roleItem.t-village{border-left-color:var(--vil)}.roleItem.t-solo{border-left-color:var(--solo)}
+.roleItem h3{font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.roleItem .nb{font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;background:var(--blood);color:#fff3e6;padding:2px 8px;border-radius:2px;white-space:nowrap}
+.roleItem .team{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--pmut);margin:4px 0 6px}
+.roleItem p{margin:0;color:var(--pink);font-size:16px;line-height:1.4}
+.roleItem p.team{color:var(--pmut)}
+.roleItem.inGame{box-shadow:4px 4px 0 var(--pink)}
