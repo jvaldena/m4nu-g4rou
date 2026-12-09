@@ -306,3 +306,9 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
 .roleItem p{margin:0;color:var(--pink);font-size:16px;line-height:1.4}
 .roleItem p.team{color:var(--pmut)}
 .roleItem.inGame{box-shadow:4px 4px 0 var(--pink)}
+/* meneur : liens secrets (amoureux, modèle, charmés) */
+.links h2{font-size:20px}
+.lk{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:6px 0;font-weight:700;font-size:17px}
+.lk b{flex-basis:100%;font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.lk.love i{font-style:normal;color:#e0645a;font-size:20px}
+.lk .gone{text-decoration:line-through;text-decoration-color:var(--blood);color:var(--mut)}
