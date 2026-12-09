@@ -58,9 +58,14 @@
       </svg>
       <p>Un écran d'ambiance pour la télé, une télécommande pour le meneur, et les rôles distribués en secret sur le téléphone de chaque joueur. On rejoint en scannant un QR code, sans inscription.</p>
       <div class="choices">
-        <button class="choice primary" id="newTv"><b>Ouvrir l'écran de la veillée</b><span>Sur la télé ou le PC. Il affiche les QR codes des joueurs et du meneur, puis l'ambiance.</span></button>
-        <button class="choice" id="newGm"><b>Mener depuis mon téléphone</b><span>Pas d'écran ? Tu crées la partie et tu montres le QR code aux joueurs.</span></button>
+        <button class="choice primary" id="newTv"><b>Ouvrir l'écran de la veillée</b><span>Sur la télé ou le PC. Il affiche le code de la partie, les QR codes des joueurs et du meneur, puis l'ambiance.</span></button>
+        <button class="choice" id="newGm"><b>Mener sans écran</b><span>Pas de télé ? Tu crées la partie sur ton téléphone ou ton ordinateur et tu donnes le code aux joueurs.</span></button>
       </div>
+      <form class="joinCode" id="joinForm" autocomplete="off">
+        <label for="codeIn"><b>Rejoindre une partie</b><span>Pas de QR code ? Tape le code affiché par le meneur.</span></label>
+        <div class="joinRow"><input type="text" id="codeIn" maxlength="9" placeholder="Code de la partie" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie"><button type="submit" id="codeGo">Rejoindre</button></div>
+        <p class="note" id="joinMsg" role="status"></p>
+      </form>
       <p class="note" id="resume"></p>
     </div>
     <section class="how" aria-labelledby="howTitle">
@@ -73,6 +78,7 @@
       </ol>
       <h2>25 rôles du Loup-Garou</h2>
       <p>Loup-garou, Villageois, Voyante, Sorcière, Chasseur, Cupidon, Petite fille, Salvateur, Ancien, Idiot du village, Bouc émissaire, Corbeau, Renard, Montreur d'ours, Deux sœurs, Trois frères, Chevalier à l'épée rouillée, Servante dévouée, Enfant sauvage, Chien-loup, Loup blanc, Infect père des loups, Grand méchant loup, Joueur de flûte et Ange. Le meneur choisit la composition, g4rou distribue les cartes et prépare le script de chaque nuit.</p>
+      <p><a class="rolesLink" href="#r=roles">Découvrir les 25 rôles et leurs pouvoirs</a></p>
       <p>Gratuit, sans inscription, dès 4 joueurs autour de la même table.</p>
     </section>
     <footer><a href="https://m4nu.fr" class="byM4nu" target="_blank" rel="noopener" aria-label="Une app m4nu, découvrir les autres applications"><span>une app</span><img src="brand/m4nu-symbol-black.png" alt="" width="21" height="16"><b>m4nu</b></a></footer>
@@ -109,19 +115,20 @@
       <h2>Rejoignez la partie</h2>
       <p>Scannez avec l'appareil photo du téléphone. Aucune inscription.</p>
       <div class="qr" id="qrPlayers"></div>
-      <p class="code">Code de la partie : <b id="gameCode"></b></p>
+      <p class="code">Pas de QR ? Va sur <b class="host" id="tvHost"></b> et tape le code <b id="gameCode">…</b></p>
     </div>
     <div class="lobbySide">
       <h3>Joueurs arrivés <span id="lobbyCount">0</span></h3>
       <div id="lobbyList" class="lobbyList"></div>
-      <div class="gmBox"><div class="qr small" id="qrGm"></div><p><b>Meneur</b> : scanne ce code avec ton téléphone pour piloter la partie.</p></div>
+      <div class="gmBox"><div class="qr small" id="qrGm"></div><div><p><b>Meneur</b> : scanne ce code avec ton téléphone pour piloter la partie, ou mène depuis cet ordinateur.</p><button class="gmOpen" data-gmopen>Ouvrir le panneau du meneur</button></div></div>
     </div>
   </div>
 
   <div id="ann"><div class="card"><p id="annLabel"></p><h2 id="annNames"></h2><p id="annRoles"></p></div></div>
   <div id="flash"></div>
   <div id="gate"><div><p class="lockup gateMark"><img class="logo" src="brand/m4nu-g4rou-symbole.png" alt="m4nu" width="198" height="152"><span class="wordmark">g<i>4</i>rou</span></p><h2>La veillée des loups</h2><p>Clique pour activer le son et passer en plein écran.</p><button class="big" id="start">Lancer l'écran</button></div></div>
-  <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
+  <div id="tvTools"><span class="pill"><span class="dot" id="tvDot"></span> <span id="tvSt">Connexion…</span></span><button id="btnGm">Meneur</button><button id="btnSounds">Mes sons</button><button id="btnFs">Plein écran</button><button id="btnQuit">Quitter</button></div>
+  <div id="gmPanel" class="tvPanel"><h2>Panneau du meneur</h2><p>Pilote la partie depuis cet ordinateur (dans une fenêtre à part, à garder sur ton écran) ou scanne ce code avec ton téléphone.</p><div class="qr" id="qrGm2"></div><div class="row"><button data-gmopen>Ouvrir sur ce PC</button><button id="gmCopy">Copier le lien</button><button id="closeGm">Fermer</button></div><p class="note">Ce lien donne le contrôle de la partie : ne le montre pas aux joueurs.</p></div>
   <div id="sounds"><h2>Mes sons</h2><p>Remplace les ambiances générées par tes propres fichiers MP3 libres de droits. Ils restent dans ce navigateur.</p><div id="slots"></div><div class="slot voiceRow"><b>Voix du conteur</b><select id="voiceSel" aria-label="Voix du conteur"></select><button id="voiceTest">Écouter</button></div><p class="note">Les voix dépendent de l’appareil. Les plus naturelles sont celles marquées « Natural » dans Edge, ou « Google » dans Chrome.</p><button id="closeSounds">Fermer</button></div>
 </section>
 
@@ -132,6 +139,16 @@
   <nav class="tabs" id="gmTabs">
     <button data-tab="partie" class="on">Partie</button><button data-tab="joueurs">Joueurs</button><button data-tab="ambiance">Ambiance</button>
   </nav>
+</section>
+
+<!-- ============ RÔLES ============ -->
+<section id="v-roles" class="view">
+  <div class="rolesPage">
+    <header class="rolesHead"><a class="lockup" href="./" aria-label="Accueil g4rou"><img class="logo" src="brand/m4nu-g4rou-symbole.png" alt="m4nu" width="198" height="152"><span class="wordmark">g<i>4</i>rou</span></a><button id="rolesBack">Retour</button></header>
+    <h1>Les rôles du Loup-Garou</h1>
+    <div id="rolesGame"></div>
+    <div id="rolesAll"></div>
+  </div>
 </section>
 
 <!-- ============ JOUEUR ============ -->
